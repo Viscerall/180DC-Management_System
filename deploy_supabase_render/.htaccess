@@ -1,0 +1,9 @@
+Options -Indexes
+
+# Jangan pernah menyajikan berkas internal/berkas bantu.
+<FilesMatch "\.(sql|md|sh|log|bak)$">
+    Require all denied
+</FilesMatch>
+<Files "Dockerfile">
+    Require all denied
+</Files>
