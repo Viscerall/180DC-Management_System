@@ -21,8 +21,7 @@ Seluruh source code pada folder `source/` sudah dibersihkan dari baris komentar,
 Fase4_Submission/
 ├── database_SistemInformasi180DC.sql   # Dump PostgreSQL (8 tabel)
 ├── Dokumentasi_Fase4.pdf               # Dokumentasi aplikasi + screenshot
-├── README.md
-├── screenshots/                        # Screenshot antarmuka
+├── README.md                     
 └── source/                             # Aplikasi (tanpa file hosting/Docker)
     ├── index.php                       # Dashboard
     ├── config/                         # db.php, helpers.php, rules.php, ui.php
