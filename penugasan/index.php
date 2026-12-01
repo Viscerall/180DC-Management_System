@@ -1,91 +1,22 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
-require_once __DIR__ . '/../config/rules.php';
-
-$judul = 'Penugasan Anggota ke Proyek';
-
-// Ambil data penugasan dengan JOIN
-$q = "SELECT
-          p.id_anggota,
-          a.nama AS anggota_nama,
-          p.id_proyek,
-          pr.nama_proyek,
-          trim(pr.status_proyek) AS status_proyek,
-          p.peran,
-          (SELECT COUNT(*) FROM penugasan_anggota pa WHERE pa.id_anggota = p.id_anggota) AS n_tugas
-      FROM penugasan_anggota p
-      JOIN anggota a ON p.id_anggota = a.id_anggota
-      JOIN proyek pr ON p.id_proyek = pr.id_proyek
-      ORDER BY a.nama, p.id_proyek";
-
-$penugasan = pg_query($conn, $q);
-
-// Dropdown opsi (trims values agar URL bersih)
-$qAnggota = "SELECT id_anggota, nama FROM anggota ORDER BY nama";
-$resAnggota = pg_query($conn, $qAnggota);
-$opsiAnggota = '';
-while ($row = pg_fetch_assoc($resAnggota)) {
-    $v = h(trim($row['id_anggota']));
-    $opsiAnggota .= "<option value=\"$v\">$v - ".h($row['nama'])."</option>";
-}
-pg_free_result($resAnggota);
-
-$qProyek = "SELECT id_proyek, nama_proyek FROM proyek ORDER BY id_proyek";
-$resProyek = pg_query($conn, $qProyek);
-$opsiProyek = '';
-while ($row = pg_fetch_assoc($resProyek)) {
-    $v = h(trim($row['id_proyek']));
-    $opsiProyek .= "<option value=\"$v\">$v - ".h($row['nama_proyek'])."</option>";
-}
-pg_free_result($resProyek);
+require_once __DIR__ . '/../config/ui.php';
+$cari = trim($_GET['q'] ?? '');
+$params = ['%' . $cari . '%'];
+$data = semua("select pa.*, a.nama as nama_anggota, p.nama_proyek, p.status_proyek
+               from penugasan_anggota pa join anggota a on a.id_anggota=pa.id_anggota
+               join proyek p on p.id_proyek=pa.id_proyek
+               where p.nama_proyek ilike $1 or a.nama ilike $1 or a.id_anggota ilike $1 or p.id_proyek ilike $1
+               order by p.id_proyek, a.id_anggota", $params);
+$judul = 'Penugasan Anggota';
+$subjudul = 'Maksimal ' . BATA_PROYEK_AKTIF . ' proyek Active per konsultan';
+$halamanAktif = 'penugasan';
+$aksi = '<a class="btn btn-primary" href="create.php"><span class="icon icon-add"></span> Tugaskan Anggota</a>';
+require __DIR__ . '/../layout/header.php';
 ?>
-
-<?php require_once __DIR__ . '/../layout/header.php'; ?>
-
-<h1>Penugasan Anggota ke Proyek</h1>
-<p class="sub">Kelola tim proyek: tambah/hapus/ubah peran anggota pada proyek (validation: maksimal 2 proyek Active per konsultan).</p>
-
-<div class="card">
-    <div style="margin-bottom: 16px;">
-        <a href="<?= BASE_URL ?>/penugasan/create.php" class="btn btn-primary">Tambah Penugasan</a>
-    </div>
-    <table>
-        <thead>
-            <tr>
-                <th nowrap>Anggota</th>
-                <th>Proyek</th>
-                <th>Status Proyek</th>
-                <th>Peran</th>
-                <th style="text-align:right;">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-        <?php
-        if ($penugasan && pg_num_rows($penugasan) > 0) {
-            while ($row = pg_fetch_assoc($penugasan)) {
-                $cls = 'b-'.strtolower(str_replace(' ', '-', $row['status_proyek']));
-                if (!in_array($cls, ['b-active','b-proposed','b-review','b-completed'])) $cls = '';
-                $ida = h(trim($row['id_anggota']));
-                $idp = h(trim($row['id_proyek']));
-                $peranClass = ($row['peran'] ?? '') === 'Project Leader' ? 'b-pl' : 'b-cons';
-                echo '<tr>';
-                echo '<td nowrap>'.h($row['anggota_nama']).' <small style="color:#94a3b8;">('.h($ida).')</small></td>';
-                echo '<td nowrap>'.h($idp).' — '.h($row['nama_proyek']).'</td>';
-                echo '<td><span class="badge '.$cls.'">'.h($row['status_proyek']).'</span></td>';
-                echo '<td><span class="badge '.$peranClass.'">'.h($row['peran']).'</span></td>';
-                echo '<td class="aksi" style="text-align:right;">';
-                echo '<a href="'.BASE_URL.'/penugasan/edit.php?id_anggota='.$ida.'&id_proyek='.$idp.'" class="btn-edit">Ubah</a>';
-                echo '<a href="'.BASE_URL.'/penugasan/delete.php?id_anggota='.$ida.'&id_proyek='.$idp.'" class="btn-del" onclick="return confirm(\'Yakin hapus penugasan ini?\');">Hapus</a>';
-                echo '</td>';
-                echo '</tr>';
-            }
-        } else {
-            echo '<tr><td colspan="5" class="kosong">Belum ada penugasan.</td></tr>';
-        }
-        if ($penugasan) pg_free_result($penugasan);
-        ?>
-        </tbody>
-    </table>
-</div>
-
-<?php require_once __DIR__ . '/../layout/footer.php'; ?>
+<form class="toolbar" method="get"><div class="search"><input type="text" name="q" value="<?= h($cari) ?>" placeholder="Cari anggota, proyek, ID..."></div><button class="btn btn-secondary">Cari</button><?php if($cari!==''): ?><a class="btn btn-ghost" href="index.php">Reset</a><?php endif; ?></form>
+<div class="card"><div class="table-wrap"><table><thead><tr><th>ID Anggota</th><th>Nama</th><th>Proyek</th><th>Status</th><th>Peran</th><th></th></tr></thead><tbody>
+<?php if(!$data): ?><tr><td colspan="6"><div class="empty"><div class="empty-title">Tidak ada penugasan</div></div></td></tr><?php endif; ?>
+<?php foreach($data as $r): ?><tr><td><?= h(trim($r['id_anggota'])) ?></td><td><?= h($r['nama_anggota']) ?></td><td><strong><?= h($r['nama_proyek']) ?></strong><div class="form-hint"><?= h(trim($r['id_proyek'])) ?></div></td><td><?= badge_proyek($r['status_proyek']) ?></td><td><?= badge_peran($r['peran']) ?></td><td class="nowrap"><a class="action-btn edit" href="edit.php?anggota=<?= urlencode(trim($r['id_anggota'])) ?>&proyek=<?= urlencode(trim($r['id_proyek'])) ?>">Edit</a> <a class="action-btn delete" href="delete.php?anggota=<?= urlencode(trim($r['id_anggota'])) ?>&proyek=<?= urlencode(trim($r['id_proyek'])) ?>" data-confirm="Hapus penugasan ini?">Hapus</a></td></tr><?php endforeach; ?>
+</tbody></table></div></div>
+<?php require __DIR__ . '/../layout/footer.php'; ?>

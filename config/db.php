@@ -12,13 +12,14 @@
  */
 
 if (!defined('BASE_URL')) {
-    // Deteksi folder aplikasi dari URL halaman yang sedang diakses.
+    // Deteksi folder aplikasi dari lokasi fisik: DocumentRoot -> app root.
     // XAMPP subfolder -> '/proyek_180dc'   |   root domain hosting -> ''
-    $dir = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/');
-    if (substr($dir, -11) === '/penugasan') {
-        $dir = substr($dir, 0, -11);
-    }
-    define('BASE_URL', $dir);
+    $rootPath = str_replace('\\', '/', dirname(__DIR__));
+    $docRoot = str_replace('\\', '/', rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/'));
+    $base = ($docRoot !== '' && strpos($rootPath, $docRoot) === 0)
+        ? substr($rootPath, strlen($docRoot))
+        : '';
+    define('BASE_URL', rtrim($base, '/'));
 }
 
 if (!function_exists('env_konfig')) {
@@ -73,6 +74,9 @@ if (!$conn) {
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+
+// Aturan bisnis & helper CRUD.
+require_once __DIR__ . '/helpers.php';
 
 if (!function_exists('h')) {
     /** Escape output agar aman dari XSS. */

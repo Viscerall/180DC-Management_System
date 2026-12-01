@@ -1,25 +1,3 @@
 <?php
-require_once __DIR__ . '/../config/db.php';
-
-$id_anggota = trim($_GET['id_anggota'] ?? '');
-$id_proyek  = trim($_GET['id_proyek'] ?? '');
-
-if ($id_anggota === '' || $id_proyek === '') {
-    $_SESSION['flash'] = ['tipe' => 'error', 'teks' => 'Kunci penugasan tidak lengkap, data tidak dihapus.'];
-    header('Location: index.php');
-    exit;
-}
-
-$q = "DELETE FROM penugasan_anggota WHERE id_anggota = $1 AND id_proyek = $2";
-$res = pg_query_params($conn, $q, array($id_anggota, $id_proyek));
-
-if ($res && pg_affected_rows($res) > 0) {
-    $_SESSION['flash'] = ['tipe' => 'sukses',
-        'teks' => "Penugasan anggota \"$id_anggota\" pada proyek \"$id_proyek\" berhasil dihapus."];
-} else {
-    $_SESSION['flash'] = ['tipe' => 'error',
-        'teks' => 'Gagal menghapus penugasan (data mungkin sudah tidak ada).'];
-}
-
-header('Location: index.php');
-exit;
+require_once __DIR__.'/../config/db.php';require_once __DIR__.'/../config/ui.php';
+$idA=trim($_GET['anggota']??'');$idP=trim($_GET['proyek']??'');$r=@pg_query_params($conn,'delete from penugasan_anggota where id_anggota=$1 and id_proyek=$2',[$idA,$idP]);flash_set($r?'sukses':'error',$r?'Penugasan dihapus.':'Gagal: '.pg_last_error($conn));redirect('index.php');
