@@ -69,28 +69,3 @@ Semua query memakai prepared statement (`pg_query_params`) dan output di-escape 
 3. Salin isi folder `source/` ke `C:/xampp/htdocs/proyek_180dc/`.
 4. Sesuaikan koneksi di `config/db.php` dengan lingkungan lokal.
 5. Jalankan Apache, lalu buka `http://localhost/proyek_180dc/`.
-
----
-
-## Pengujian
-
-Skrip `source/tests/smoke_rules.php` dijalankan dari CLI untuk memeriksa aturan penugasan terhadap basis data. Pengujian manual melalui browser mencakup alur create, read, update, delete serta kasus negatif (duplikat, proyek non-Active, batas dua proyek Active).
-
----
-
-## Screenshot (`screenshots/`)
-
-`dashboard.png`, `proyek_list.png`, `anggota_list.png`, `penugasan_list.png`, `penugasan_create.png`, `laporan.png`.
-
----
-
-## Kaitan Fase 1–3
-
-- **Fase 1** — perancangan konseptual ER.
-- **Fase 2** — pemetaan logis ke tabel, primary/foreign key, dan constraint.
-- **Fase 3** — implementasi fisik pada PostgreSQL.
-- **Fase 4** — implementasi aplikasi web CRUD yang menerapkan aturan bisnis pada lapisan aplikasi.
-
----
-
-*Dibuat untuk submission Proyek Fase 4 Basis Data KOM2206 — Kelompok 5, 180DC IPB.*
