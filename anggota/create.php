@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     [$id, $nilai['batch_probation'], $nilai['status_lulus'], $nilai['id_mentor'] ?: null]);
             }
             if (!$subR) {
-                // Rollback anggota agar tidak ada data yatim
+
                 @pg_query_params($conn, 'delete from anggota where id_anggota=$1', [$id]);
                 $error[] = 'Gagal menyimpan data subclass: ' . pg_last_error($conn);
             } else {

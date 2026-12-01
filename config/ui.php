@@ -1,5 +1,4 @@
 <?php
-/** Helper presentasi: query, flash, badge, format tanggal. */
 
 function semua(string $sql, array $params = [], $conn = null): array
 {

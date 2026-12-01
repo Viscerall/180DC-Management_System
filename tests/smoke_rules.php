@@ -1,8 +1,5 @@
 <?php
-/**
- * Smoke test aturan bisnis Fase 1-3 terhadap database aktif.
- * Read-only: tidak mengubah data.
- */
+
 require __DIR__ . '/../config/db.php';
 require __DIR__ . '/../config/ui.php';
 
@@ -14,7 +11,7 @@ function cek(string $nama, bool $ok, string $detail = ''): void {
 }
 
 echo "== Aturan penugasan ==\n";
-// anggota dengan 2 proyek Active
+
 $penuh = satu("select pa.id_anggota, count(*) as n from penugasan_anggota pa
                join proyek p on p.id_proyek = pa.id_proyek
                where p.status_proyek = 'Active'

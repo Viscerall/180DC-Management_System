@@ -8,8 +8,6 @@ $proyek = satu('select p.*, k.nama_organisasi, k.jenis_organisasi, k.kontak_pers
                 where p.id_proyek = $1', [$id]);
 if (!$proyek) { flash_set('error', 'Proyek tidak ditemukan.'); redirect('index.php'); }
 
-// Di skema produksi, deliverable tidak punya kolom anggota (hanya per proyek).
-// Hitung total deliverable proyek; per anggota ditampilkan hanya sebagai "bertugas di proyek ini".
 $tim = semua('select pa.id_anggota, a.nama, pa.peran,
               (select count(*) from deliverable d where d.id_proyek = pa.id_proyek) as dlv
               from penugasan_anggota pa join anggota a on a.id_anggota = pa.id_anggota
@@ -32,7 +30,7 @@ $aksi = '<div style="display:flex;gap:8px;flex-wrap:wrap">
 </div>';
 require __DIR__ . '/../layout/header.php';
 ?>
-<!-- INFO PROYEK -->
+
 <div class="stats-grid">
   <div class="stat-card"><div class="stat-label">Status</div><div class="stat-value"><?= badge_proyek($proyek['status_proyek']) ?></div></div>
   <div class="stat-card"><div class="stat-label">Klien</div><div class="stat-value"><?= h($proyek['nama_organisasi']) ?></div></div>
@@ -43,7 +41,7 @@ require __DIR__ . '/../layout/header.php';
 </div>
 
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:24px">
-  <!-- TEAM -->
+
   <div class="card">
     <div class="card-header"><h3 class="card-title">Tim Proyek</h3></div>
     <div class="card-body">
@@ -67,7 +65,6 @@ require __DIR__ . '/../layout/header.php';
     </div>
   </div>
 
-  <!-- DELIVERABLE -->
   <div class="card">
     <div class="card-header"><div><h3 class="card-title">Deliverable</h3></div><div><a class="btn btn-sm btn-primary" href="deliverable/create.php?proyek=<?= urlencode($id) ?>"><span class="icon icon-add"></span> Tambah</a></div></div>
     <div class="card-body">
@@ -96,7 +93,6 @@ require __DIR__ . '/../layout/header.php';
     </div>
   </div>
 
-  <!-- EVALUASI -->
   <div class="card">
     <div class="card-header"><div><h3 class="card-title">Evaluasi Kinerja</h3></div><div><a class="btn btn-sm btn-primary" href="evaluasi/create.php?proyek=<?= urlencode($id) ?>"><span class="icon icon-add"></span> Tambah</a></div></div>
     <div class="card-body">

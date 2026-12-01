@@ -1,30 +1,17 @@
 <?php
-/**
- * Helper & aturan bisnis universal untuk seluruh modul CRUD 180DC.
- */
 
-/** Kumpulan status proyek yang diizinkan (urutan: Proposed -> Active -> Under Review -> Completed). */
 const STATUS_PROYEK_URUTAN = ['Proposed', 'Active', 'Under Review', 'Completed'];
 
-/** Status tugas deliverable. */
 const STATUS_TUGAS_URUTAN = ['To Do', 'In Progress', 'Completed'];
 
-/** Jenis organisasi klien (CHECK di DB). */
 const JENIS_ORGANISASI_URUTAN = ['NPO', 'Social Enterprise', 'UMKM'];
 
-/** Peran penugasan (CHECK di DB). */
 const PERAN_URUTAN = ['Project Leader', 'Consultant'];
 
-/** Status lulus probies. */
 const STATUS_LULUS_URUTAN = ['Y', 'N'];
 
-/** Batas maksimal proyek "Active" yang boleh diikuti satu konsultan sekaligus. */
 const BATA_PROYEK_AKTIF = 2;
 
-/**
- * Generate ID unik berikutnya: prefix + nomor urut (dipad nol).
- * Contoh: nextId('KLN', 'klien', 'id_klien', $conn, 2) => 'KLN06'
- */
 function nextId(string $prefix, string $tabel, string $kolom, $conn, int $pad = 3): string
 {
     $offset = strlen($prefix) + 1;
@@ -36,21 +23,14 @@ function nextId(string $prefix, string $tabel, string $kolom, $conn, int $pad = 
     return $prefix . str_pad((string)$nomor, $pad, '0', STR_PAD_LEFT);
 }
 
-/**
- * Apakah status proyek ini adalah "Active" (bisa buat deliverable / ditugaskan).
- */
 function proyekActive(string $status): bool
 {
     return trim($status) === 'Active';
 }
 
-/**
- * Apakah anggota boleh ditugaskan ke proyek tertentu.
- * @return string|null  null = boleh; string = alasan tolak.
- */
 function validasiPenugasan($conn, string $id_anggota, string $id_proyek, string $peran = ''): ?string
 {
-    // 1) proyek harus Active
+
     $r = pg_query_params($conn, 'select status_proyek from proyek where id_proyek = $1', [$id_proyek]);
     $row = pg_fetch_assoc($r);
     pg_free_result($r);
@@ -59,13 +39,11 @@ function validasiPenugasan($conn, string $id_anggota, string $id_proyek, string 
         return 'Penugasan hanya dapat dilakukan pada proyek berstatus Active.';
     }
 
-    // 2) sudah ditugaskan
     $r = pg_query_params($conn, 'select 1 from penugasan_anggota where id_anggota = $1 and id_proyek = $2', [$id_anggota, $id_proyek]);
     $dup = pg_num_rows($r) > 0;
     pg_free_result($r);
     if ($dup) return 'Anggota ini sudah ditugaskan pada proyek tersebut.';
 
-    // 3) batasan 2 proyek aktif
     $r = pg_query_params($conn, "select count(*) as n from penugasan_anggota p join proyek pr on p.id_proyek=pr.id_proyek where p.id_anggota=$1 and pr.status_proyek='Active'");
     $row = pg_fetch_assoc($r);
     pg_free_result($r);
@@ -74,7 +52,6 @@ function validasiPenugasan($conn, string $id_anggota, string $id_proyek, string 
         return 'Anggota ini sudah mengikuti ' . $n . ' proyek Active (maksimal ' . BATA_PROYEK_AKTIF . ').';
     }
 
-    // 4) peran valid
     if ($peran !== '') {
         if (!in_array($peran, PERAN_URUTAN, true)) return 'Peran harus Project Leader atau Consultant.';
     }
@@ -82,10 +59,6 @@ function validasiPenugasan($conn, string $id_anggota, string $id_proyek, string 
     return null;
 }
 
-/**
- * Apakah anggota bisa naik status: hanya ke status berikutnya dalam urutan.
- * @return string|null
- */
 function validasiPerubahanStatusProyek(string $statusLama, string $statusBaru): ?string
 {
     $idxLama = array_search($statusLama, STATUS_PROYEK_URUTAN, true);
@@ -98,11 +71,6 @@ function validasiPerubahanStatusProyek(string $statusLama, string $statusBaru): 
     return null;
 }
 
-/**
- * Validasi evaluasi: hanya untuk anggota yang tercatat di penugasan proyek.
- * Skor 0-100.
- * @return string|null
- */
 function validasiEvaluasi($conn, string $id_anggota, string $id_proyek, int $skor): ?string
 {
     if ($skor < 0 || $skor > 100) return 'Skor kinerja harus 0-100.';
@@ -115,10 +83,6 @@ function validasiEvaluasi($conn, string $id_anggota, string $id_proyek, int $sko
     return null;
 }
 
-/**
- * Apakah deliverable boleh dibuat untuk proyek ini.
- * @return string|null
- */
 function validasiDeliverableProyek(string $statusProyek): ?string
 {
     if (trim($statusProyek) !== 'Active') {
@@ -127,10 +91,6 @@ function validasiDeliverableProyek(string $statusProyek): ?string
     return null;
 }
 
-/**
- * Cek duplikasi email anggota.
- * @return string|null
- */
 function validasiAnggota($conn, string $email, ?string $id_abaikan = null): ?string
 {
     $q = $id_abaikan
@@ -143,10 +103,6 @@ function validasiAnggota($conn, string $email, ?string $id_abaikan = null): ?str
     return $dup ? 'Email sudah terdaftar pada anggota lain.' : null;
 }
 
-/**
- * Ambil data subclass (tetap / probie) dari id_anggota.
- * @return array{tetap: array|null, probie: array|null}
- */
 function ambilSubkelas($conn, string $id_anggota): array
 {
     $r = pg_query_params($conn, 'select * from anggota_tetap where id_anggota=$1', [$id_anggota]);
@@ -158,13 +114,11 @@ function ambilSubkelas($conn, string $id_anggota): array
     return ['tetap' => $tetap ? $tetap : null, 'probie' => $probie ? $probie : null];
 }
 
-/** Escape HTML untuk menampilkan data dari DB secara aman. */
 function h(?string $s): string
 {
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 }
 
-/** Jumlah proyek berstatus Active yang sedang diikuti seorang anggota. */
 function hitungProyekAktif($conn, string $id_anggota): int
 {
     $r = pg_query_params($conn,
@@ -176,13 +130,11 @@ function hitungProyekAktif($conn, string $id_anggota): int
     return (int)($row['n'] ?? 0);
 }
 
-/** Alias kompatibilitas: alasan penolakan penugasan (null = boleh). */
 function alasanTidakBolehDitugaskan($conn, string $id_anggota, string $id_proyek): ?string
 {
     return validasiPenugasan($conn, $id_anggota, $id_proyek);
 }
 
-/** Validasi nilai peran penugasan. */
 function validasiPeran(string $peran): bool
 {
     return in_array($peran, PERAN_URUTAN, true);

@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$r) {
             $error[] = 'Gagal: ' . pg_last_error($conn);
         } else {
-            // hapus subclass lama, insert yang baru
+
             @pg_query_params($conn, 'delete from anggota_tetap where id_anggota=$1', [$id]);
             @pg_query_params($conn, 'delete from probies where id_anggota=$1', [$id]);
             if ($nilai['tipe'] === 'Tetap') {

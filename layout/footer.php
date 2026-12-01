@@ -1,4 +1,4 @@
-    </div><!-- /content -->
+    </div>
     <footer style="padding:14px 24px;color:#94a3b8;font-size:12px;border-top:1px solid var(--border);background:#fff">
       180 Degrees Consulting IPB &middot; Sistem Informasi Operasional &middot; Proyek KOM2206 Basis Data
     </footer>
