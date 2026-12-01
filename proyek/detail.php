@@ -8,8 +8,10 @@ $proyek = satu('select p.*, k.nama_organisasi, k.jenis_organisasi, k.kontak_pers
                 where p.id_proyek = $1', [$id]);
 if (!$proyek) { flash_set('error', 'Proyek tidak ditemukan.'); redirect('index.php'); }
 
+// Di skema produksi, deliverable tidak punya kolom anggota (hanya per proyek).
+// Hitung total deliverable proyek; per anggota ditampilkan hanya sebagai "bertugas di proyek ini".
 $tim = semua('select pa.id_anggota, a.nama, pa.peran,
-              (select count(*) from deliverable d where d.id_proyek = pa.id_proyek and d.id_anggota = pa.id_anggota) as dlv
+              (select count(*) from deliverable d where d.id_proyek = pa.id_proyek) as dlv
               from penugasan_anggota pa join anggota a on a.id_anggota = pa.id_anggota
               where pa.id_proyek = $1', [$id]);
 $dlv = semua('select * from deliverable where id_proyek = $1 order by id_deliverable', [$id]);
@@ -49,7 +51,7 @@ require __DIR__ . '/../layout/header.php';
         <div class="empty"><div class="empty-title">Belum ada anggota</div><a class="btn btn-primary" style="margin-top:12px" href="penugasan/create.php?proyek=<?= urlencode($id) ?>">Tambah Anggota</a></div>
       <?php else: ?>
         <div class="table-wrap"><table>
-          <thead><tr><th>ID</th><th>Nama</th><th>Peran</th><th>Deliverable</th></tr></thead>
+          <thead><tr><th>ID</th><th>Nama</th><th>Peran</th><th>Total Tugas Proyek</th></tr></thead>
           <tbody>
           <?php foreach ($tim as $t): ?>
             <tr>
