@@ -275,7 +275,7 @@
       </div>
       <h1>Sistem Informasi Operasional 180DC — Fase 4</h1>
       <p class="description">
-Aplikasi CRUD PHP + PostgreSQL untuk memanajemen penugasan anggota ke proyek konsultasi 180 Degrees Consulting IPB.
+Aplikasi CRUD PHP + PostgreSQL untuk mengelola operasional 180 Degrees Consulting IPB: klien, proyek, anggota, penugasan tim, deliverable, evaluasi kinerja, dan laporan.
       </p>
     </div>
   </header>
@@ -284,9 +284,9 @@ Aplikasi CRUD PHP + PostgreSQL untuk memanajemen penugasan anggota ke proyek kon
     <section>
       <h2>Proses Bisnis</h2>
       <p>
-Sistem ini mengelola penugasan konsultan (anggota) ke proyek operasional. Memiliki relasi many-to-many dengan tabel 
-<span class="font-mono">penugasan_anggota</span> yang menyimpan pasangan id_anggota + id_proyek (primary key komposit) dan kolom 
-<span class="font-mono">peran</span> (Project Leader / Consultant).
+Proses utama yang diimplementasikan adalah <strong>manajemen penugasan anggota ke proyek</strong> konsultasi. Sistem memiliki relasi many-to-many dengan tabel
+<span class="font-mono">penugasan_anggota</span> yang menyimpan pasangan id_anggota + id_proyek (primary key komposit) dan kolom
+<span class="font-mono">peran</span> (Project Leader / Consultant), dilengkapi modul pendukung untuk klien, proyek, deliverable, evaluasi kinerja, dan pelaporan.
       </p>
     </section>
 
@@ -295,27 +295,35 @@ Sistem ini mengelola penugasan konsultan (anggota) ke proyek operasional. Memili
       <div class="highlight-grid">
         <div class="card">
           <h4>Dashboard</h4>
-          <p>Ringkasan statistik jumlah proyek, anggota, dan penugasan.</p>
+          <p>Ringkasan indikator operasional dan navigasi ke seluruh modul.</p>
         </div>
         <div class="card">
-          <h4>List Penugasan</h4>
-          <p>Daftar lengkap penugasan dengan status dan peran; aksi ubah & hapus.</p>
+          <h4>Klien</h4>
+          <p>Tambah, ubah, lihat, dan hapus data klien beserta jenis organisasinya.</p>
         </div>
         <div class="card">
-          <h4>Create Penugasan</h4>
-          <p>Form tambah baru dengan validasi aturan bisnis.</p>
+          <h4>Proyek</h4>
+          <p>Kelola proyek, lihat detail, perbarui informasi, dan ubah status proyek.</p>
         </div>
         <div class="card">
-          <h4>Edit Peran</h4>
-          <p>Hanya kolom peran yang diubah (anggota-proyek adalah PK komposit).</p>
+          <h4>Anggota</h4>
+          <p>CRUD konsultan dengan subtipe anggota tetap dan probies, serta anti-duplikasi email.</p>
         </div>
         <div class="card">
-          <h4>Validasi Bisnis</h4>
-          <p>Maksimal 2 proyek Active per konsultan; proyek tujuan harus pada status Active.</p>
+          <h4>Penugasan</h4>
+          <p>Hubungkan anggota ke proyek, atur peran, dan validasi batas proyek Active.</p>
         </div>
         <div class="card">
-          <h4>TDD + Unit Test</h4>
-          <p>12 kasus aturan bisnis 12/12 lulus.</p>
+          <h4>Deliverable &amp; Evaluasi</h4>
+          <p>Kelola tugas proyek, status, tenggat, serta catatan evaluasi kinerja anggota.</p>
+        </div>
+        <div class="card">
+          <h4>Laporan</h4>
+          <p>Rekapitulasi beberapa entitas dengan ekspor CSV.</p>
+        </div>
+        <div class="card">
+          <h4>Uji Aturan Bisnis</h4>
+          <p>Skrip <span class="font-mono">tests/smoke_rules.php</span> memeriksa aturan penugasan terhadap basis data.</p>
         </div>
       </div>
     </section>
