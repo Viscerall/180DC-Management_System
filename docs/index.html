@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KOM2206 Fase 4 — Sistem Informasi Operasional 180 Degrees Consulting</title>
+  <meta name="description" content="Aplikasi CRUD PHP + PostgreSQL untuk memanjadi penugasan anggota ke proyek 180 Degrees Consulting IPB. Kelompok 5." />
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --c-surface: #ffffff;
+      --c-surface-subtle: #f7f9fb;
+      --c-ink: #121212;
+      --c-mute: #5e6278;
+      --c-accent: #2563eb;
+      --c-accent-hover: #1d4ed8;
+      --c-border: #e2e8f0;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-subtle: 0 6px 20px rgba(15, 22, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--c-ink);
+      background: var(--c-surface);
+      line-height: 1.6;
+    }
+
+    h1, h2, h3 {
+      margin: 0 0 1rem 0;
+      line-height: 1.22;
+      letter-spacing: -0.01em;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+    }
+
+    h2 {
+      font-size: 1.75rem;
+      font-weight: 600;
+    }
+
+    h3 {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0 0 1rem 0;
+    }
+
+    a {
+      color: var(--c-accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    header {
+      border-bottom: 1px solid var(--c-border);
+      padding: 2rem 1.5rem;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 1.5rem 2rem 1.5rem;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.5rem;
+      margin-bottom: 1rem;
+      font-size: 0.875rem;
+      color: var(--c-mute);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.825rem;
+      color: var(--c-mute);
+      border-radius: 999px;
+      border: 1px solid var(--c-border);
+      background: var(--c-surface-subtle);
+    }
+
+    section {
+      margin-bottom: 3rem;
+    }
+
+    section > *:first-child {
+      margin-top: 0;
+    }
+
+    section > *:last-child {
+      margin-bottom: 0;
+    }
+
+    .description {
+      max-width: 700px;
+      font-size: 1.0625rem;
+      color: var(--c-mute);
+      margin-bottom: 1.5rem;
+    }
+
+    .highlight-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      padding: 1.5rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--c-border);
+      background: var(--c-surface);
+      box-shadow: var(--shadow-subtle);
+    }
+
+    .card h4 {
+      margin: 0 0 0.75rem 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--c-mute);
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+
+    .gallery figcaption {
+      font-size: 0.9375rem;
+      color: var(--c-mute);
+      margin-top: 0.5rem;
+      text-align: center;
+    }
+
+    .gallery img {
+      width: 100%;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--c-border);
+    }
+
+    .stack-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .stack-item {
+      padding: 0.25rem 0.75rem;
+      font-size: 0.825rem;
+      border-radius: 999px;
+      background: var(--c-surface-subtle);
+      color: var(--c-mute);
+    }
+
+    .rules-pair {
+      border-left: 3px solid var(--c-accent);
+      padding-left: 1rem;
+      margin: 1rem 0 1rem 0;
+    }
+
+    .rules-pair p {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--c-mute);
+    }
+
+    .font-mono {
+      font-family: ui-monospace, monospace;
+      font-size: 0.925rem;
+    }
+
+    .steps {
+      counter-reset: step;
+    }
+
+    .step {
+      position: relative;
+      padding-left: 3rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .step::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-weight: 600;
+      color: var(--c-accent);
+    }
+
+    .link-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .link-item a {
+      display: block;
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--c-border);
+      background: var(--c-surface);
+      font-weight: 500;
+    }
+
+    .link-item a:hover {
+      border-color: var(--c-accent);
+    }
+
+    .source-download {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      color: var(--c-mute);
+    }
+
+    footer {
+      border-top: 1px solid var(--c-border);
+      padding: 1.5rem 1.5rem 2rem 1.5rem;
+      text-align: center;
+      font-size: 0.875rem;
+      color: var(--c-mute);
+    }
+
+    footer a {
+      color: var(--c-ink);
+      font-weight: 500;
+    }
+
+    @media (max-width: 600px) {
+      h1 { font-size: 2rem; }
+      .meta-row { gap: 0.5rem; }
+      .container { padding: 0 1rem 2rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="meta-row">
+        <span class="badge">KOM2206 Basis Data</span>
+        <span class="badge">Kelompok 5</span>
+        <span class="badge">180 Degrees Consulting IPB</span>
+      </div>
+      <h1>Sistem Informasi Operasional 180DC — Fase 4</h1>
+      <p class="description">
+Aplikasi CRUD PHP + PostgreSQL untuk memanajemen penugasan anggota ke proyek konsultasi 180 Degrees Consulting IPB.
+      </p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section>
+      <h2>Proses Bisnis</h2>
+      <p>
+Sistem ini mengelola penugasan konsultan (anggota) ke proyek operasional. Memiliki relasi many-to-many dengan tabel 
+<span class="font-mono">penugasan_anggota</span> yang menyimpan paangan id_anggota + id_proyek (primary key komposit) dan kolom 
+<span class="font-mono">peran</span> (Project Leader / Consultant).
+      </p>
+    </section>
+
+    <section>
+      <h3>Fitur Utama</h3>
+      <div class="highlight-grid">
+        <div class="card">
+          <h4>Dashboard</h4>
+          <p>Ringkasan statistik jumlah proyek, anggota, dan penugasan.</p>
+        </div>
+        <div class="card">
+          <h4>List Penugasan</h4>
+          <p>Daftar lengkap penugasan dengan status dan peran; aksi ubah & hapus.</p>
+        </div>
+        <div class="card">
+          <h4>Create Penugasan</h4>
+          <p>Form tambah baru dengan validasi aturan bisnis.</p>
+        </div>
+        <div class="card">
+          <h4>Edit Peran</h4>
+          <p>Hanya kolom peran yang diubah (anggota-proyek adalah PK komposit).</p>
+        </div>
+        <div class="card">
+          <h4>Validasi Bisnis</h4>
+          <p>Maksimal 2 proyek Active per konsultan; proyek tujuan harus pada status Active.</p>
+        </div>
+        <div class="card">
+          <h4>TDD + Unit Test</h4>
+          <p>12 kasus aturan bisnis 12/12 lulus.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h3>Implementasi Baris Atas</h3>
+      <ul class="stack-list">
+        <li class="stack-item">PHP 8.4.27 (XAMPP)</li>
+        <li class="stack-item">PostgreSQL 18</li>
+        <li class="stack-item">Berkas `.php` (MVC ringan)</li>
+        <li class="stack-item">Query dengan <span class="font-mono">pg_query_params()</span></li>
+      </ul>
+    </section>
+
+    <section>
+      <h3>Business Rules</h3>
+      <div class="rules-pair">
+        <p><strong>1.</strong> Seorang konsultan hanya boleh memiliki maksimal 2 proyek yang statusnya <strong>Active</strong>.</p>
+      </div>
+      <div class="rules-pair">
+        <p><strong>2.</strong> Penugasan baru hanya bisa pada proyek dengan status <strong>Active</strong>.</p>
+      </div>
+      <div class="rules-pair">
+        <p><strong>3.</strong> Tidak ada penugasan ganda (id_anggota + id_proyek).</p>
+      </div>
+      <div class="rules-pair">
+        <p><strong>4.</strong> Peran harus berupa <strong>Project Leader</strong> atau <strong>Consultant</strong>.</p>
+      </div>
+    </section>
+
+    <section>
+      <h3>Screenshot Aplikasi</h3>
+      <div class="gallery">
+        <figure>
+          <img src="assets/dashboard.png" alt="Dashboard aplikasi" width="600" />
+          <figcaption>Dashboard statistik</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/penugasan_list.png" alt="Halaman list penugasan" width="600" />
+          <figcaption>Daftar penugasan</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/penugasan_create.png" alt="Form create penugasan" width="600" />
+          <figcaption>Form tambah penugasan</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/penugasan_edit.png" alt="Form edit peran" width="600" />
+          <figcaption>Form ubah perang</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section>
+      <h3>Cara Menjalankan Lokal</h3>
+      <div class="steps">
+        <div class="step">
+          <p>Restore basis data:</p>
+          <code class="font-mono" style="display: block; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); background: var(--c-surface-subtle);">psql -U postgres -h localhost -d SistemInformasi180DC -f database_SistemInformasi180DC.sql</code>
+        </div>
+        <div class="step">
+          <p>Letakkan folder <span class="font-mono">source/</span> di:</p>
+          <code class="font-mono" style="display: block; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); background: var(--c-surface-subtle);">C:/xampp/htdocs/proyek_180dc/</code>
+        </div>
+        <div class="step">
+          <p>Buka di browser:</p>
+          <code class="font-mono" style="display: block; padding: 0.5rem 0.75rem; border-radius: var(--radius-sm); background: var(--c-surface-subtle);">http://localhost/proyek_180dc/</code>
+        </div>
+      </div>
+      <p style="margin-top: 1.5rem;">
+GitHub Pages tidak bisa menjalankan PHP/PostgreSQL. Kode full bisa dijalankan hanya secara lokal.
+      </p>
+    </section>
+
+    <section>
+      <h3>Sumber & Downloads</h3>
+      <div class="link-list">
+        <div class="link-item">
+          <a href="https://github.com/Viscerall/kom2206-fase4-180dc" target="_blank">
+            <strong>Lihat repository</strong> (GitHub)
+          </a>
+        </div>
+        <div class="link-item">
+          <a href="Dokumentasi_Fase4.pdf" target="_blank">
+            <strong>Baca PDF dokumentasi</strong> (2 hal)
+          </a>
+        </div>
+        <div class="link-item">
+          <a href="database_SistemInformasi180DC.sql" target="_blank">
+            <strong>Download SQL dump</strong>
+          </a>
+        </div>
+        <div class="link-item">
+          <a href="README.md" target="_blank">
+            <strong>Baca README</strong>
+          </a>
+        </div>
+        <div class="link-item">
+          <a href="source/index.php" target="_blank">
+            <strong>Lihat source index.php</strong>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>
+      &copy; 2026 Kelompok 5 — KOM2206 Basis Data IPB &nbsp;|&nbsp;
+      <a href="https://github.com/Viscerall/kom2206-fase4-180dc" target="_blank">
+        aplikasi fase4
+      </a>
+    </p>
+  </footer>
+</body>
+</html>
