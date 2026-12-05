@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 export async function POST(request: NextRequest) {
   const formData = await request.formData();
@@ -7,7 +7,24 @@ export async function POST(request: NextRequest) {
   const password = formData.get("password") as string;
   const redirectTo = (formData.get("redirectTo") as string) || "/";
 
-  const supabase = await createClient();
+  const response = NextResponse.next();
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options)
+          );
+        },
+      },
+    }
+  );
 
   const { error } = await supabase.auth.signInWithPassword({
     email,
@@ -40,5 +57,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ redirectTo: redirectTo.startsWith("/") ? redirectTo : "/" });
+  return NextResponse.json(
+    { redirectTo: redirectTo.startsWith("/") ? redirectTo : "/" },
+    { headers: response.headers }
+  );
 }
