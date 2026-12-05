@@ -36,8 +36,7 @@ function LoginForm() {
       return;
     }
 
-    router.replace(redirectTo);
-    router.refresh();
+    window.location.assign(redirectTo.startsWith("/") ? redirectTo : "/");
   }
 
   return (
