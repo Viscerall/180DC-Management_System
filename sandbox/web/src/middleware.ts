@@ -25,10 +25,10 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  // Refresh session if expired - required for Server Components
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  // Protected routes - dashboard (served at root paths due to route group)
   const isDashboardRoute =
     request.nextUrl.pathname === "/" ||
     request.nextUrl.pathname.startsWith("/proyek") ||
@@ -36,50 +36,37 @@ export async function middleware(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/penugasan") ||
     request.nextUrl.pathname.startsWith("/evaluasi") ||
     request.nextUrl.pathname.startsWith("/anggota");
-  const isAuthRoute = request.nextUrl.pathname.startsWith("/auth");
 
-  if (isDashboardRoute) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+  if (isDashboardRoute && !user) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.searchParams.set("redirectTo", request.nextUrl.pathname);
+    return NextResponse.redirect(url);
+  }
 
-    if (!user) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      url.searchParams.set("redirectTo", request.nextUrl.pathname);
-      return NextResponse.redirect(url);
-    }
-
-    // Check if user has anggota record linked (optional if auth_user_id column not yet added)
+  if (user) {
     let anggota = null;
     try {
       const { data } = await supabase
         .from("anggota")
         .select("id_anggota")
         .eq("auth_user_id", user.id)
-        .single();
+        .maybeSingle();
       anggota = data;
     } catch {
-      // Column might not exist yet (migration pending); allow access
-      console.warn("auth_user_id column check failed, allowing access");
+      anggota = { id_anggota: "UNLINKED" };
     }
 
-    if (anggota === null) {
+    if (request.nextUrl.pathname.startsWith("/auth")) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/";
+      return NextResponse.redirect(url);
+    }
+
+    if (!anggota && (request.nextUrl.pathname === "/" || isDashboardRoute)) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
       url.searchParams.set("message", "Account not provisioned yet.");
-      return NextResponse.redirect(url);
-    }
-  }
-
-  if (isAuthRoute) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (user) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/";
       return NextResponse.redirect(url);
     }
   }
