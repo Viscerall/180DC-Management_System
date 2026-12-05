@@ -7,7 +7,10 @@ export async function POST(request: NextRequest) {
   const password = formData.get("password") as string;
   const redirectTo = (formData.get("redirectTo") as string) || "/";
 
-  const response = NextResponse.redirect(new URL(redirectTo, request.url));
+  const target = new URL(redirectTo, request.url);
+  const safeTarget =
+    target.origin === request.nextUrl.origin ? target : new URL("/", request.url);
+  const response = NextResponse.redirect(safeTarget, 303);
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -32,7 +35,7 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
-    return NextResponse.redirect(new URL("/login?error=1", request.url));
+    return NextResponse.redirect(new URL("/login?error=1", request.url), 303);
   }
 
   const {
@@ -40,7 +43,7 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.redirect(new URL("/login?error=1", request.url));
+    return NextResponse.redirect(new URL("/login?error=1", request.url), 303);
   }
 
   const { data: member } = await supabase
@@ -51,7 +54,7 @@ export async function POST(request: NextRequest) {
 
   if (!member) {
     await supabase.auth.signOut();
-    return NextResponse.redirect(new URL("/login?error=2", request.url));
+    return NextResponse.redirect(new URL("/login?error=2", request.url), 303);
   }
 
   return response;

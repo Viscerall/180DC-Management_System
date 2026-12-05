@@ -7,9 +7,15 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") ?? "/";
   const errorParam = searchParams.get("error");
+  const errorMessage =
+    errorParam === "1"
+      ? "Email atau password salah."
+      : errorParam === "2"
+        ? "Akun tidak terdaftar sebagai anggota organisasi."
+        : "";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(errorParam ?? "");
+  const [error, setError] = useState(errorMessage);
   const [loading, setLoading] = useState(false);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
