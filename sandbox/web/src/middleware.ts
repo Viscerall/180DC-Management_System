@@ -46,9 +46,9 @@ export async function middleware(request: NextRequest) {
     request.nextUrl.pathname === "/auth/login";
 
   // Only redirect unauthenticated users from protected routes
-  // Protected routes: dashboard, proyek, deliverable, penugasan, evaluasi, anggota
+  // Protected routes: proyek, deliverable, penugasan, evaluasi, anggota
+  // Root "/" is handled by dashboard layout server component
   const isProtectedRoute =
-    request.nextUrl.pathname === "/" ||
     request.nextUrl.pathname.startsWith("/proyek") ||
     request.nextUrl.pathname.startsWith("/deliverable") ||
     request.nextUrl.pathname.startsWith("/penugasan") ||
@@ -69,5 +69,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/proyek/:path*", "/deliverable/:path*", "/penugasan/:path*", "/evaluasi/:path*", "/anggota/:path*", "/auth/:path*"],
+  matcher: ["/proyek/:path*", "/deliverable/:path*", "/penugasan/:path*", "/evaluasi/:path*", "/anggota/:path*", "/auth/:path*"],
 };
