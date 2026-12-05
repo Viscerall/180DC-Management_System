@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
   const formData = await request.formData();
@@ -7,32 +7,16 @@ export async function POST(request: NextRequest) {
   const password = formData.get("password") as string;
   const redirectTo = (formData.get("redirectTo") as string) || "/";
 
-  const response = NextResponse.redirect(new URL(redirectTo, request.url));
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          );
-        },
-      },
-    }
-  );
-
+  const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    const url = new URL("/login?error=1", request.url);
+    url.searchParams.set("redirectTo", redirectTo);
+    return NextResponse.redirect(url);
   }
 
   const {
@@ -40,7 +24,9 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Login gagal." }, { status: 400 });
+    const url = new URL("/login?error=1", request.url);
+    url.searchParams.set("redirectTo", redirectTo);
+    return NextResponse.redirect(url);
   }
 
   const { data: member } = await supabase
@@ -51,11 +37,10 @@ export async function POST(request: NextRequest) {
 
   if (!member) {
     await supabase.auth.signOut();
-    return NextResponse.json(
-      { error: "Akun belum terhubung ke data anggota. Hubungi admin 180DC." },
-      { status: 400 }
-    );
+    const url = new URL("/login?error=2", request.url);
+    url.searchParams.set("redirectTo", redirectTo);
+    return NextResponse.redirect(url);
   }
 
-  return response;
+  return NextResponse.redirect(new URL(redirectTo, request.url));
 }
