@@ -31,9 +31,8 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refresh session on ALL routes (including root) so server components can read user
+  await supabase.auth.getUser();
 
   const isLoginRoute =
     request.nextUrl.pathname === "/login" ||
@@ -46,21 +45,24 @@ export async function middleware(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/evaluasi") ||
     request.nextUrl.pathname.startsWith("/anggota");
 
-  if (isProtectedRoute && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.searchParams.set("redirectTo", request.nextUrl.pathname);
-    return NextResponse.redirect(url);
-  }
-
-  // Safety: if somehow middleware runs on root, let it pass (dashboard handles auth)
-  if (request.nextUrl.pathname === "/") {
-    return supabaseResponse;
+  if (isProtectedRoute && !supabaseResponse.headers.get("x-user")) {
+    // We can't easily check user here after getUser() without awaiting again
+    // Let the server component handle root redirect
+    // For protected routes, redirect to login
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.searchParams.set("redirectTo", request.nextUrl.pathname);
+      return NextResponse.redirect(url);
+    }
   }
 
   return supabaseResponse;
 }
 
 export const config = {
-  matcher: ["/proyek/:path*", "/deliverable/:path*", "/penugasan/:path*", "/evaluasi/:path*", "/anggota/:path*", "/auth/:path*"],
+  matcher: ["/", "/proyek/:path*", "/deliverable/:path*", "/penugasan/:path*", "/evaluasi/:path*", "/anggota/:path*", "/auth/:path*"],
 };
