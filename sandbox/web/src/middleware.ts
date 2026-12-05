@@ -5,13 +5,11 @@ export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
   // Skip internal Next.js requests (RSC payload, etc.)
-  // Also skip root path for RSC requests to prevent redirect loop after login
   if (
     request.nextUrl.searchParams.has("_rsc") ||
     request.nextUrl.pathname.startsWith("/_next/") ||
     request.nextUrl.pathname.startsWith("/api/") ||
-    request.headers.get("x-nextjs-data") === "1" ||
-    (request.nextUrl.pathname === "/" && request.nextUrl.searchParams.has("_rsc"))
+    request.headers.get("x-nextjs-data") === "1"
   ) {
     return supabaseResponse;
   }
@@ -25,13 +23,9 @@ export async function middleware(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
           supabaseResponse = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value }) =>
-            supabaseResponse.cookies.set(name, value)
-          );
+          cookiesToSet.forEach(({ name, value }) => supabaseResponse.cookies.set(name, value));
         },
       },
     }
@@ -45,9 +39,6 @@ export async function middleware(request: NextRequest) {
     request.nextUrl.pathname === "/login" ||
     request.nextUrl.pathname === "/auth/login";
 
-  // Only redirect unauthenticated users from protected routes
-  // Protected routes: proyek, deliverable, penugasan, evaluasi, anggota
-  // Root "/" is handled by dashboard layout server component
   const isProtectedRoute =
     request.nextUrl.pathname.startsWith("/proyek") ||
     request.nextUrl.pathname.startsWith("/deliverable") ||
@@ -62,8 +53,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Don't redirect logged-in users from login page - let the client handle it
-  // This prevents redirect loop with window.location.href
+  // Safety: if somehow middleware runs on root, let it pass (dashboard handles auth)
+  if (request.nextUrl.pathname === "/") {
+    return supabaseResponse;
+  }
 
   return supabaseResponse;
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 export async function POST(request: NextRequest) {
   const formData = await request.formData();
@@ -7,16 +7,32 @@ export async function POST(request: NextRequest) {
   const password = formData.get("password") as string;
   const redirectTo = (formData.get("redirectTo") as string) || "/";
 
-  const supabase = await createClient();
+  const response = NextResponse.redirect(new URL(redirectTo, request.url));
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options)
+          );
+        },
+      },
+    }
+  );
+
   const { error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
 
   if (error) {
-    const url = new URL("/login?error=1", request.url);
-    url.searchParams.set("redirectTo", redirectTo);
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(new URL("/login?error=1", request.url));
   }
 
   const {
@@ -24,9 +40,7 @@ export async function POST(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    const url = new URL("/login?error=1", request.url);
-    url.searchParams.set("redirectTo", redirectTo);
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(new URL("/login?error=1", request.url));
   }
 
   const { data: member } = await supabase
@@ -37,10 +51,8 @@ export async function POST(request: NextRequest) {
 
   if (!member) {
     await supabase.auth.signOut();
-    const url = new URL("/login?error=2", request.url);
-    url.searchParams.set("redirectTo", redirectTo);
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(new URL("/login?error=2", request.url));
   }
 
-  return NextResponse.redirect(new URL(redirectTo, request.url));
+  return response;
 }
