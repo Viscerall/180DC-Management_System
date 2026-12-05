@@ -7,7 +7,7 @@ export async function POST(request: NextRequest) {
   const password = formData.get("password") as string;
   const redirectTo = (formData.get("redirectTo") as string) || "/";
 
-  const response = NextResponse.next();
+  const response = new NextResponse();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
