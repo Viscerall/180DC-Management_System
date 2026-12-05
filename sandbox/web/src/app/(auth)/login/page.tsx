@@ -44,7 +44,13 @@ function LoginForm() {
       return;
     }
 
-    // Hard redirect - middleware no longer redirects logged-in users from login page
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) {
+      setError("Sesi belum siap, coba lagi.");
+      setLoading(false);
+      return;
+    }
+
     window.location.href = redirectTo.startsWith("/") ? redirectTo : "/";
   }
 
