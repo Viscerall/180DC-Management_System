@@ -7,7 +7,7 @@ export async function POST(request: NextRequest) {
   const password = formData.get("password") as string;
   const redirectTo = (formData.get("redirectTo") as string) || "/";
 
-  const response = new NextResponse();
+  const response = NextResponse.redirect(new URL(redirectTo, request.url));
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -57,8 +57,5 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json(
-    { redirectTo: redirectTo.startsWith("/") ? redirectTo : "/" },
-    { headers: response.headers }
-  );
+  return response;
 }

@@ -4,7 +4,6 @@ import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") ?? "/";
   const message = searchParams.get("message");
@@ -26,17 +25,21 @@ function LoginForm() {
     const res = await fetch("/api/auth/login", {
       method: "POST",
       body: formData,
+      redirect: "follow", // follow server-side redirect with cookies
     });
 
-    const data = await res.json();
-
-    if (data.error) {
-      setError(data.error);
-      setLoading(false);
+    if (res.redirected) {
+      // Server-side redirect succeeded - browser will navigate
+      window.location.href = res.url;
       return;
     }
 
-    window.location.assign(redirectTo.startsWith("/") ? redirectTo : "/");
+    // If not redirected, it's an error response (JSON)
+    const data = await res.json();
+    if (data.error) {
+      setError(data.error);
+      setLoading(false);
+    }
   }
 
   return (
