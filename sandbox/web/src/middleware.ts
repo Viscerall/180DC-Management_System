@@ -39,50 +39,29 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isDashboardRoute =
+  const isLoginRoute =
+    request.nextUrl.pathname === "/login" ||
+    request.nextUrl.pathname === "/auth/login";
+
+  // Only redirect unauthenticated users from protected routes
+  // Protected routes: dashboard, proyek, deliverable, penugasan, evaluasi, anggota
+  const isProtectedRoute =
     request.nextUrl.pathname === "/" ||
     request.nextUrl.pathname.startsWith("/proyek") ||
     request.nextUrl.pathname.startsWith("/deliverable") ||
     request.nextUrl.pathname.startsWith("/penugasan") ||
     request.nextUrl.pathname.startsWith("/evaluasi") ||
     request.nextUrl.pathname.startsWith("/anggota");
-  const isLoginRoute =
-    request.nextUrl.pathname === "/login" ||
-    request.nextUrl.pathname === "/auth/login";
 
-  if (isDashboardRoute && !user) {
+  if (isProtectedRoute && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirectTo", request.nextUrl.pathname);
     return NextResponse.redirect(url);
   }
 
-  if (user) {
-    let anggota = null;
-    try {
-      const { data } = await supabase
-        .from("anggota")
-        .select("id_anggota")
-        .eq("auth_user_id", user.id)
-        .maybeSingle();
-      anggota = data;
-    } catch {
-      anggota = { id_anggota: "UNLINKED" };
-    }
-
-    if (isLoginRoute) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/";
-      return NextResponse.redirect(url);
-    }
-
-    if (!anggota && (request.nextUrl.pathname === "/" || isDashboardRoute)) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      url.searchParams.set("message", "Account not provisioned yet.");
-      return NextResponse.redirect(url);
-    }
-  }
+  // Don't redirect logged-in users from login page - let the client handle it
+  // This prevents redirect loop with window.location.href
 
   return supabaseResponse;
 }

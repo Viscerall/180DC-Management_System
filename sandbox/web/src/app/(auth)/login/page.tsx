@@ -44,10 +44,8 @@ function LoginForm() {
       return;
     }
 
-    // Give time for auth cookie to propagate, then hard redirect
-    setTimeout(() => {
-      window.location.href = redirectTo.startsWith("/") ? redirectTo : "/";
-    }, 500);
+    // Hard redirect - middleware no longer redirects logged-in users from login page
+    window.location.href = redirectTo.startsWith("/") ? redirectTo : "/";
   }
 
   return (
