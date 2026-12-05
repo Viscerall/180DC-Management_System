@@ -31,7 +31,6 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  // Refresh session - this ensures cookies are synced for server components
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -47,7 +46,7 @@ export async function middleware(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/evaluasi") ||
     request.nextUrl.pathname.startsWith("/anggota");
 
-  // Only redirect on protected routes (not root, not login)
+  // Only redirect unauthenticated users from protected routes
   if (isProtectedRoute && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -55,10 +54,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // On root and login page, just pass through with refreshed cookies
+  // Don't redirect logged-in users from login page
+  // Don't touch root - let dashboard layout handle it
+
   return supabaseResponse;
 }
 
 export const config = {
-  matcher: ["/", "/proyek/:path*", "/deliverable/:path*", "/penugasan/:path*", "/evaluasi/:path*", "/anggota/:path*", "/auth/:path*"],
+  matcher: ["/proyek/:path*", "/deliverable/:path*", "/penugasan/:path*", "/evaluasi/:path*", "/anggota/:path*", "/auth/:path*"],
 };
