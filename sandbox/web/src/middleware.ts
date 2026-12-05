@@ -5,11 +5,13 @@ export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
   // Skip internal Next.js requests (RSC payload, etc.)
+  // Also skip root path for RSC requests to prevent redirect loop after login
   if (
     request.nextUrl.searchParams.has("_rsc") ||
     request.nextUrl.pathname.startsWith("/_next/") ||
     request.nextUrl.pathname.startsWith("/api/") ||
-    request.headers.get("x-nextjs-data") === "1"
+    request.headers.get("x-nextjs-data") === "1" ||
+    (request.nextUrl.pathname === "/" && request.nextUrl.searchParams.has("_rsc"))
   ) {
     return supabaseResponse;
   }
