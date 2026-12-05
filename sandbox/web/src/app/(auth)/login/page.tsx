@@ -1,45 +1,22 @@
 "use client";
 
-import { FormEvent, Suspense, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 function LoginForm() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") ?? "/";
-  const message = searchParams.get("message");
+  const errorParam = searchParams.get("error");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(errorParam ?? "");
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setLoading(true);
-
-    const formData = new FormData();
-    formData.append("email", email);
-    formData.append("password", password);
-    formData.append("redirectTo", redirectTo);
-
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      body: formData,
-      redirect: "follow", // follow server-side redirect with cookies
-    });
-
-    if (res.redirected) {
-      // Server-side redirect succeeded - browser will navigate
-      window.location.href = res.url;
-      return;
-    }
-
-    // If not redirected, it's an error response (JSON)
-    const data = await res.json();
-    if (data.error) {
-      setError(data.error);
-      setLoading(false);
-    }
+    event.currentTarget.submit();
   }
 
   return (
@@ -57,19 +34,21 @@ function LoginForm() {
           </p>
         </div>
 
-        {message && (
-          <div className="mb-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-300">
-            {message}
-          </div>
-        )}
+        <form
+          action="/api/auth/login"
+          method="POST"
+          onSubmit={handleSubmit}
+          className="space-y-5"
+        >
+          <input type="hidden" name="redirectTo" value={redirectTo} />
 
-        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
               Email
             </label>
             <input
               id="email"
+              name="email"
               type="email"
               autoComplete="email"
               required
@@ -77,6 +56,7 @@ function LoginForm() {
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
               placeholder="nama@email.com"
+              disabled={loading}
             />
           </div>
 
@@ -86,6 +66,7 @@ function LoginForm() {
             </label>
             <input
               id="password"
+              name="password"
               type="password"
               autoComplete="current-password"
               required
@@ -93,6 +74,7 @@ function LoginForm() {
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none"
               placeholder="Masukkan password"
+              disabled={loading}
             />
           </div>
 
