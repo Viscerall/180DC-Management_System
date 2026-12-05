@@ -44,8 +44,8 @@ function LoginForm() {
       return;
     }
 
-    router.replace(redirectTo.startsWith("/") ? redirectTo : "/");
-    router.refresh();
+    const target = redirectTo.startsWith("/") ? redirectTo : "/";
+    window.location.href = target;
   }
 
   return (
