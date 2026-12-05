@@ -2,7 +2,6 @@
 
 import { FormEvent, Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 
 function LoginForm() {
   const router = useRouter();
@@ -19,32 +18,26 @@ function LoginForm() {
     setError("");
     setLoading(true);
 
-    const supabase = createClient();
-    const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
+    const formData = new FormData();
+    formData.append("email", email);
+    formData.append("password", password);
+    formData.append("redirectTo", redirectTo);
+
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      body: formData,
     });
 
-    if (authError || !data.user || !data.session) {
-      setError(authError?.message ?? "Login gagal.");
+    const data = await res.json();
+
+    if (data.error) {
+      setError(data.error);
       setLoading(false);
       return;
     }
 
-    const { data: member, error: memberError } = await supabase
-      .from("anggota")
-      .select("id_anggota")
-      .eq("auth_user_id", data.user.id)
-      .maybeSingle();
-
-    if (memberError || !member) {
-      await supabase.auth.signOut();
-      setError("Akun belum terhubung ke data anggota. Hubungi admin 180DC.");
-      setLoading(false);
-      return;
-    }
-
-    window.location.href = redirectTo.startsWith("/") ? redirectTo : "/";
+    router.replace(redirectTo);
+    router.refresh();
   }
 
   return (
