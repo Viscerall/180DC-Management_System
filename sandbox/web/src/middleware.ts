@@ -36,6 +36,9 @@ export async function middleware(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/penugasan") ||
     request.nextUrl.pathname.startsWith("/evaluasi") ||
     request.nextUrl.pathname.startsWith("/anggota");
+  const isLoginRoute =
+    request.nextUrl.pathname === "/login" ||
+    request.nextUrl.pathname === "/auth/login";
 
   if (isDashboardRoute && !user) {
     const url = request.nextUrl.clone();
@@ -57,7 +60,7 @@ export async function middleware(request: NextRequest) {
       anggota = { id_anggota: "UNLINKED" };
     }
 
-    if (request.nextUrl.pathname.startsWith("/auth")) {
+    if (isLoginRoute) {
       const url = request.nextUrl.clone();
       url.pathname = "/";
       return NextResponse.redirect(url);
