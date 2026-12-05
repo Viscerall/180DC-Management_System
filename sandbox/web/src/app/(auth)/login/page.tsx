@@ -44,8 +44,10 @@ function LoginForm() {
       return;
     }
 
-    const target = redirectTo.startsWith("/") ? redirectTo : "/";
-    window.location.href = target;
+    // Give time for auth cookie to propagate, then hard redirect
+    setTimeout(() => {
+      window.location.href = redirectTo.startsWith("/") ? redirectTo : "/";
+    }, 500);
   }
 
   return (
