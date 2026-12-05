@@ -25,7 +25,7 @@ function LoginForm() {
       password,
     });
 
-    if (authError || !data.user) {
+    if (authError || !data.user || !data.session) {
       setError(authError?.message ?? "Login gagal.");
       setLoading(false);
       return;
@@ -40,13 +40,6 @@ function LoginForm() {
     if (memberError || !member) {
       await supabase.auth.signOut();
       setError("Akun belum terhubung ke data anggota. Hubungi admin 180DC.");
-      setLoading(false);
-      return;
-    }
-
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) {
-      setError("Sesi belum siap, coba lagi.");
       setLoading(false);
       return;
     }
