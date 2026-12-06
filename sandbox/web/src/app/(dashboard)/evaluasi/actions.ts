@@ -2,68 +2,87 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { validasiEvaluasi } from "@/lib/rules";
 
-export async function createEvaluasi(formData: FormData) {
+export interface ActionState {
+  ok: boolean;
+  error?: string;
+}
+
+export async function createEvaluasi(prevState: ActionState, formData: FormData): Promise<ActionState> {
   const supabase = await createClient();
 
   const id_penugasan = formData.get("id_penugasan") as string;
+  const id_anggota = formData.get("id_anggota") as string;
+  const id_proyek = formData.get("id_proyek") as string;
   const skor = formData.get("skor") as string;
   const catatan = formData.get("catatan") as string;
 
-  if (!id_penugasan) throw new Error("Penugasan wajib dipilih.");
-  if (!skor) throw new Error("Skor wajib diisi.");
+  if (!id_penugasan) return { ok: false as const, error: "Penugasan wajib dipilih." };
+  if (!skor) return { ok: false as const, error: "Skor wajib diisi." };
   const skorNum = parseInt(skor);
-  if (isNaN(skorNum) || skorNum < 0 || skorNum > 100) throw new Error("Skor harus 0-100.");
+  if (isNaN(skorNum) || skorNum < 0 || skorNum > 100) return { ok: false as const, error: "Skor harus 0-100." };
 
-  const { error } = await supabase.from("evaluasi").insert({
+  const validation = await validasiEvaluasi(supabase, id_anggota, id_proyek, skorNum);
+  if (!validation.ok) return { ok: false as const, error: validation.error };
+
+  const { error } = await supabase.from("evaluasi_kinerja").insert({
     id_penugasan,
+    id_anggota,
+    id_proyek,
     skor: skorNum,
     catatan: catatan?.trim() || null,
   });
 
-  if (error) throw new Error("Gagal menyimpan: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal menyimpan: " + error.message };
 
   revalidatePath("/evaluasi");
-  redirect("/evaluasi");
+  return { ok: true as const };
 }
 
-export async function updateEvaluasi(id_evaluasi: string, formData: FormData) {
+export async function updateEvaluasi(id_evaluasi: string, prevState: ActionState, formData: FormData): Promise<ActionState> {
   const supabase = await createClient();
 
   const id_penugasan = formData.get("id_penugasan") as string;
+  const id_anggota = formData.get("id_anggota") as string;
+  const id_proyek = formData.get("id_proyek") as string;
   const skor = formData.get("skor") as string;
   const catatan = formData.get("catatan") as string;
 
-  if (!id_penugasan) throw new Error("Penugasan wajib dipilih.");
-  if (!skor) throw new Error("Skor wajib diisi.");
+  if (!id_penugasan) return { ok: false as const, error: "Penugasan wajib dipilih." };
+  if (!skor) return { ok: false as const, error: "Skor wajib diisi." };
   const skorNum = parseInt(skor);
-  if (isNaN(skorNum) || skorNum < 0 || skorNum > 100) throw new Error("Skor harus 0-100.");
+  if (isNaN(skorNum) || skorNum < 0 || skorNum > 100) return { ok: false as const, error: "Skor harus 0-100." };
+
+  const validation = await validasiEvaluasi(supabase, id_anggota, id_proyek, skorNum);
+  if (!validation.ok) return { ok: false as const, error: validation.error };
 
   const { error } = await supabase
-    .from("evaluasi")
+    .from("evaluasi_kinerja")
     .update({
       id_penugasan,
+      id_anggota,
+      id_proyek,
       skor: skorNum,
       catatan: catatan?.trim() || null,
     })
     .eq("id_evaluasi", id_evaluasi);
 
-  if (error) throw new Error("Gagal memperbarui: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal memperbarui: " + error.message };
 
   revalidatePath("/evaluasi");
-  redirect("/evaluasi");
+  return { ok: true as const };
 }
 
 export async function deleteEvaluasi(id_evaluasi: string) {
   const supabase = await createClient();
 
-  const { error } = await supabase.from("evaluasi").delete().eq("id_evaluasi", id_evaluasi);
+  const { error } = await supabase.from("evaluasi_kinerja").delete().eq("id_evaluasi", id_evaluasi);
 
-  if (error) throw new Error("Gagal menghapus: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal menghapus: " + error.message };
 
   revalidatePath("/evaluasi");
-  return { success: true };
+  return { ok: true as const };
 }
 
 export async function getPenugasanList() {

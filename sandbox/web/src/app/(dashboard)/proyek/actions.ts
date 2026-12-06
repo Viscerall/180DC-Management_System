@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { validasiPerubahanStatusProyek, validasiDeliverableProyek } from "@/lib/rules";
 
 export interface CreateProjectInput {
   id_klien: string;
@@ -20,7 +20,12 @@ export interface UpdateProjectInput {
   status_proyek: string;
 }
 
-export async function createProject(formData: FormData) {
+export interface ActionState {
+  ok: boolean;
+  error?: string;
+}
+
+export async function createProject(prevState: ActionState, formData: FormData): Promise<ActionState> {
   const supabase = await createClient();
 
   const id_klien = formData.get("id_klien") as string;
@@ -29,18 +34,13 @@ export async function createProject(formData: FormData) {
   const tanggal_selesai = formData.get("tanggal_selesai") as string;
   const status_proyek = formData.get("status_proyek") as string;
 
-  if (!id_klien) throw new Error("Klien wajib dipilih.");
-  if (!nama_proyek.trim()) throw new Error("Nama proyek wajib diisi.");
-  if (!tanggal_mulai) throw new Error("Tanggal mulai wajib diisi.");
-  if (tanggal_selesai && tanggal_selesai < tanggal_mulai) throw new Error("Tanggal selesai tidak boleh sebelum tanggal mulai.");
-  if (!["Proposed", "Active", "Under Review", "Completed"].includes(status_proyek)) throw new Error("Status tidak valid.");
-
-  const { data: maxId } = await supabase.from("proyek").select("id_proyek").order("id_proyek", { ascending: false }).limit(1);
-  const lastNum = maxId && maxId.length > 0 ? parseInt(maxId[0].id_proyek.replace("PRJ", "")) : 0;
-  const newId = `PRJ${String(lastNum + 1).padStart(3, "0")}`;
+  if (!id_klien) return { ok: false as const, error: "Klien wajib dipilih." };
+  if (!nama_proyek.trim()) return { ok: false as const, error: "Nama proyek wajib diisi." };
+  if (!tanggal_mulai) return { ok: false as const, error: "Tanggal mulai wajib diisi." };
+  if (tanggal_selesai && tanggal_selesai < tanggal_mulai) return { ok: false as const, error: "Tanggal selesai tidak boleh sebelum tanggal mulai." };
+  if (!["Proposed", "Active", "Under Review", "Completed"].includes(status_proyek)) return { ok: false as const, error: "Status tidak valid." };
 
   const { error } = await supabase.from("proyek").insert({
-    id_proyek: newId,
     id_klien,
     nama_proyek: nama_proyek.trim(),
     tanggal_mulai,
@@ -48,13 +48,13 @@ export async function createProject(formData: FormData) {
     status_proyek,
   });
 
-  if (error) throw new Error("Gagal menyimpan: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal menyimpan: " + error.message };
 
   revalidatePath("/proyek");
-  redirect("/proyek");
+  return { ok: true as const };
 }
 
-export async function updateProject(id_proyek: string, formData: FormData) {
+export async function updateProject(id_proyek: string, prevState: ActionState, formData: FormData): Promise<ActionState> {
   const supabase = await createClient();
 
   const id_klien = formData.get("id_klien") as string;
@@ -63,11 +63,17 @@ export async function updateProject(id_proyek: string, formData: FormData) {
   const tanggal_selesai = formData.get("tanggal_selesai") as string;
   const status_proyek = formData.get("status_proyek") as string;
 
-  if (!id_klien) throw new Error("Klien wajib dipilih.");
-  if (!nama_proyek.trim()) throw new Error("Nama proyek wajib diisi.");
-  if (!tanggal_mulai) throw new Error("Tanggal mulai wajib diisi.");
-  if (tanggal_selesai && tanggal_selesai < tanggal_mulai) throw new Error("Tanggal selesai tidak boleh sebelum tanggal mulai.");
-  if (!["Proposed", "Active", "Under Review", "Completed"].includes(status_proyek)) throw new Error("Status tidak valid.");
+  if (!id_klien) return { ok: false as const, error: "Klien wajib dipilih." };
+  if (!nama_proyek.trim()) return { ok: false as const, error: "Nama proyek wajib diisi." };
+  if (!tanggal_mulai) return { ok: false as const, error: "Tanggal mulai wajib diisi." };
+  if (tanggal_selesai && tanggal_selesai < tanggal_mulai) return { ok: false as const, error: "Tanggal selesai tidak boleh sebelum tanggal mulai." };
+  if (!["Proposed", "Active", "Under Review", "Completed"].includes(status_proyek)) return { ok: false as const, error: "Status tidak valid." };
+
+  const { data: current } = await supabase.from("proyek").select("status_proyek").eq("id_proyek", id_proyek).single();
+  if (!current) return { ok: false as const, error: "Proyek tidak ditemukan." };
+
+  const statusError = validasiPerubahanStatusProyek(current.status_proyek, status_proyek);
+  if (statusError) return { ok: false as const, error: statusError };
 
   const { error } = await supabase
     .from("proyek")
@@ -80,11 +86,11 @@ export async function updateProject(id_proyek: string, formData: FormData) {
     })
     .eq("id_proyek", id_proyek);
 
-  if (error) throw new Error("Gagal memperbarui: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal memperbarui: " + error.message };
 
   revalidatePath("/proyek");
   revalidatePath(`/proyek/${id_proyek}`);
-  redirect(`/proyek/${id_proyek}`);
+  return { ok: true as const };
 }
 
 export async function deleteProject(id_proyek: string) {
@@ -92,10 +98,10 @@ export async function deleteProject(id_proyek: string) {
 
   const { error } = await supabase.from("proyek").delete().eq("id_proyek", id_proyek);
 
-  if (error) return { error: "Gagal menghapus: " + error.message };
+  if (error) return { ok: false as const, error: "Gagal menghapus: " + error.message };
 
   revalidatePath("/proyek");
-  return { success: true };
+  return { ok: true as const };
 }
 
 export async function updateProjectStatus(id_proyek: string, status_proyek: string) {
@@ -103,21 +109,24 @@ export async function updateProjectStatus(id_proyek: string, status_proyek: stri
 
   const statusOrder = ["Proposed", "Active", "Under Review", "Completed"];
   const currentIdx = statusOrder.indexOf(status_proyek);
-  if (currentIdx === -1) return { error: "Status tidak valid." };
+  if (currentIdx === -1) return { ok: false as const, error: "Status tidak valid." };
 
   const { data: current } = await supabase.from("proyek").select("status_proyek").eq("id_proyek", id_proyek).single();
-  if (!current) return { error: "Proyek tidak ditemukan." };
+  if (!current) return { ok: false as const, error: "Proyek tidak ditemukan." };
 
   const currentIdxDb = statusOrder.indexOf(current.status_proyek);
-  if (currentIdxDb >= currentIdx) return { error: "Status hanya dapat maju." };
+  if (currentIdxDb >= currentIdx) return { ok: false as const, error: "Status hanya dapat maju." };
+
+  const statusError = validasiPerubahanStatusProyek(current.status_proyek, status_proyek);
+  if (statusError) return { ok: false as const, error: statusError };
 
   const { error } = await supabase.from("proyek").update({ status_proyek }).eq("id_proyek", id_proyek);
 
-  if (error) return { error: "Gagal mengubah status: " + error.message };
+  if (error) return { ok: false as const, error: "Gagal mengubah status: " + error.message };
 
   revalidatePath("/proyek");
   revalidatePath(`/proyek/${id_proyek}`);
-  redirect(`/proyek/${id_proyek}`);
+  return { ok: true as const };
 }
 
 export async function getKlienList() {

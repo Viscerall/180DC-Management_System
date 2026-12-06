@@ -2,18 +2,26 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { validasiPenugasan } from "@/lib/rules";
 
-export async function createPenugasan(formData: FormData) {
+export interface ActionState {
+  ok: boolean;
+  error?: string;
+}
+
+export async function createPenugasan(prevState: ActionState, formData: FormData): Promise<ActionState> {
   const supabase = await createClient();
 
   const id_proyek = formData.get("id_proyek") as string;
   const id_anggota = formData.get("id_anggota") as string;
   const peran = formData.get("peran") as string;
 
-  if (!id_proyek) throw new Error("Proyek wajib dipilih.");
-  if (!id_anggota) throw new Error("Anggota wajib dipilih.");
-  if (!peran.trim()) throw new Error("Peran wajib diisi.");
+  if (!id_proyek) return { ok: false as const, error: "Proyek wajib dipilih." };
+  if (!id_anggota) return { ok: false as const, error: "Anggota wajib dipilih." };
+  if (!peran.trim()) return { ok: false as const, error: "Peran wajib diisi." };
+
+  const validation = await validasiPenugasan(supabase, id_anggota, id_proyek, peran);
+  if (!validation.ok) return { ok: false as const, error: validation.error };
 
   const { error } = await supabase.from("penugasan_anggota").insert({
     id_proyek,
@@ -21,23 +29,29 @@ export async function createPenugasan(formData: FormData) {
     peran: peran.trim(),
   });
 
-  if (error) throw new Error("Gagal menyimpan: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal menyimpan: " + error.message };
 
   revalidatePath("/penugasan");
   revalidatePath(`/proyek/${id_proyek}`);
-  redirect("/penugasan");
+  return { ok: true as const };
 }
 
-export async function updatePenugasan(id_anggota: string, id_proyek: string, formData: FormData) {
+export async function updatePenugasan(id_anggota: string, id_proyek: string, prevState: ActionState, formData: FormData): Promise<ActionState> {
   const supabase = await createClient();
 
   const new_id_proyek = formData.get("id_proyek") as string;
   const new_id_anggota = formData.get("id_anggota") as string;
   const peran = formData.get("peran") as string;
 
-  if (!new_id_proyek) throw new Error("Proyek wajib dipilih.");
-  if (!new_id_anggota) throw new Error("Anggota wajib dipilih.");
-  if (!peran.trim()) throw new Error("Peran wajib diisi.");
+  if (!new_id_proyek) return { ok: false as const, error: "Proyek wajib dipilih." };
+  if (!new_id_anggota) return { ok: false as const, error: "Anggota wajib dipilih." };
+  if (!peran.trim()) return { ok: false as const, error: "Peran wajib diisi." };
+
+  // If changing project or anggota, validate the new combination
+  if (new_id_proyek !== id_proyek || new_id_anggota !== id_anggota) {
+    const validation = await validasiPenugasan(supabase, new_id_anggota, new_id_proyek, peran);
+    if (!validation.ok) return { ok: false as const, error: validation.error };
+  }
 
   const { error } = await supabase
     .from("penugasan_anggota")
@@ -49,24 +63,24 @@ export async function updatePenugasan(id_anggota: string, id_proyek: string, for
     .eq("id_anggota", id_anggota)
     .eq("id_proyek", id_proyek);
 
-  if (error) throw new Error("Gagal memperbarui: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal memperbarui: " + error.message };
 
   revalidatePath("/penugasan");
   revalidatePath(`/proyek/${id_proyek}`);
   revalidatePath(`/proyek/${new_id_proyek}`);
-  redirect("/penugasan");
+  return { ok: true as const };
 }
 
-export async function deletePenugasan(id_penugasan: string, id_proyek: string) {
+export async function deletePenugasan(id_anggota: string, id_proyek: string) {
   const supabase = await createClient();
 
-  const { error } = await supabase.from("penugasan_anggota").delete().eq("id_penugasan", id_penugasan);
+  const { error } = await supabase.from("penugasan_anggota").delete().eq("id_anggota", id_anggota).eq("id_proyek", id_proyek);
 
-  if (error) throw new Error("Gagal menghapus: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal menghapus: " + error.message };
 
   revalidatePath("/penugasan");
   revalidatePath(`/proyek/${id_proyek}`);
-  return { success: true };
+  return { ok: true as const };
 }
 
 export async function getProyekList() {

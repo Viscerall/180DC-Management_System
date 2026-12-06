@@ -79,7 +79,7 @@ export default async function EvaluasiPage({ searchParams }: EvaluasiPageProps) 
           <input
             type="search"
             name="q"
-            value={q}
+            defaultValue={q}
             placeholder="Cari anggota, proyek, atau catatan..."
             className="w-full pl-10 pr-4 py-2 bg-surface border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
           />

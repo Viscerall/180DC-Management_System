@@ -2,9 +2,14 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { validasiDeliverableProyek } from "@/lib/rules";
 
-export async function createDeliverable(formData: FormData) {
+export interface ActionState {
+  ok: boolean;
+  error?: string;
+}
+
+export async function createDeliverable(prevState: ActionState, formData: FormData): Promise<ActionState> {
   const supabase = await createClient();
 
   const id_proyek = formData.get("id_proyek") as string;
@@ -13,10 +18,16 @@ export async function createDeliverable(formData: FormData) {
   const status_tugas = formData.get("status_tugas") as string;
   const id_penugasan = formData.get("id_penugasan") as string;
 
-  if (!id_proyek) throw new Error("Proyek wajib dipilih.");
-  if (!nama_tugas.trim()) throw new Error("Nama tugas wajib diisi.");
-  if (!tenggat_waktu) throw new Error("Tenggat waktu wajib diisi.");
-  if (!["To Do", "In Progress", "Under Review", "Completed"].includes(status_tugas)) throw new Error("Status tidak valid.");
+  if (!id_proyek) return { ok: false as const, error: "Proyek wajib dipilih." };
+  if (!nama_tugas.trim()) return { ok: false as const, error: "Nama tugas wajib diisi." };
+  if (!tenggat_waktu) return { ok: false as const, error: "Tenggat waktu wajib diisi." };
+  if (!["To Do", "In Progress", "Under Review", "Completed"].includes(status_tugas)) return { ok: false as const, error: "Status tidak valid." };
+
+  const { data: proyek } = await supabase.from("proyek").select("status_proyek").eq("id_proyek", id_proyek).single();
+  if (!proyek) return { ok: false as const, error: "Proyek tidak ditemukan." };
+
+  const validationError = validasiDeliverableProyek(proyek.status_proyek);
+  if (validationError) return { ok: false as const, error: validationError };
 
   const { error } = await supabase.from("deliverable").insert({
     id_proyek,
@@ -26,14 +37,14 @@ export async function createDeliverable(formData: FormData) {
     id_penugasan: id_penugasan || null,
   });
 
-  if (error) throw new Error("Gagal menyimpan: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal menyimpan: " + error.message };
 
   revalidatePath("/deliverable");
   revalidatePath(`/proyek/${id_proyek}`);
-  redirect("/deliverable");
+  return { ok: true as const };
 }
 
-export async function updateDeliverable(id_deliverable: string, formData: FormData) {
+export async function updateDeliverable(id_deliverable: string, prevState: ActionState, formData: FormData): Promise<ActionState> {
   const supabase = await createClient();
 
   const id_proyek = formData.get("id_proyek") as string;
@@ -42,10 +53,16 @@ export async function updateDeliverable(id_deliverable: string, formData: FormDa
   const status_tugas = formData.get("status_tugas") as string;
   const id_penugasan = formData.get("id_penugasan") as string;
 
-  if (!id_proyek) throw new Error("Proyek wajib dipilih.");
-  if (!nama_tugas.trim()) throw new Error("Nama tugas wajib diisi.");
-  if (!tenggat_waktu) throw new Error("Tenggat waktu wajib diisi.");
-  if (!["To Do", "In Progress", "Under Review", "Completed"].includes(status_tugas)) throw new Error("Status tidak valid.");
+  if (!id_proyek) return { ok: false as const, error: "Proyek wajib dipilih." };
+  if (!nama_tugas.trim()) return { ok: false as const, error: "Nama tugas wajib diisi." };
+  if (!tenggat_waktu) return { ok: false as const, error: "Tenggat waktu wajib diisi." };
+  if (!["To Do", "In Progress", "Under Review", "Completed"].includes(status_tugas)) return { ok: false as const, error: "Status tidak valid." };
+
+  const { data: proyek } = await supabase.from("proyek").select("status_proyek").eq("id_proyek", id_proyek).single();
+  if (!proyek) return { ok: false as const, error: "Proyek tidak ditemukan." };
+
+  const validationError = validasiDeliverableProyek(proyek.status_proyek);
+  if (validationError) return { ok: false as const, error: validationError };
 
   const { error } = await supabase
     .from("deliverable")
@@ -58,11 +75,11 @@ export async function updateDeliverable(id_deliverable: string, formData: FormDa
     })
     .eq("id_deliverable", id_deliverable);
 
-  if (error) throw new Error("Gagal memperbarui: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal memperbarui: " + error.message };
 
   revalidatePath("/deliverable");
   revalidatePath(`/proyek/${id_proyek}`);
-  redirect("/deliverable");
+  return { ok: true as const };
 }
 
 export async function deleteDeliverable(id_deliverable: string, id_proyek: string) {
@@ -70,11 +87,11 @@ export async function deleteDeliverable(id_deliverable: string, id_proyek: strin
 
   const { error } = await supabase.from("deliverable").delete().eq("id_deliverable", id_deliverable);
 
-  if (error) throw new Error("Gagal menghapus: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal menghapus: " + error.message };
 
   revalidatePath("/deliverable");
   revalidatePath(`/proyek/${id_proyek}`);
-  return { success: true };
+  return { ok: true as const };
 }
 
 export async function updateDeliverableStatus(id_deliverable: string, status_tugas: string) {
@@ -82,21 +99,21 @@ export async function updateDeliverableStatus(id_deliverable: string, status_tug
 
   const statusOrder = ["To Do", "In Progress", "Under Review", "Completed"];
   const currentIdx = statusOrder.indexOf(status_tugas);
-  if (currentIdx === -1) throw new Error("Status tidak valid.");
+  if (currentIdx === -1) return { ok: false as const, error: "Status tidak valid." };
 
   const { data: current } = await supabase.from("deliverable").select("status_tugas, id_proyek").eq("id_deliverable", id_deliverable).single();
-  if (!current) throw new Error("Deliverable tidak ditemukan.");
+  if (!current) return { ok: false as const, error: "Deliverable tidak ditemukan." };
 
   const currentIdxDb = statusOrder.indexOf(current.status_tugas.trim());
-  if (currentIdxDb >= currentIdx) throw new Error("Status hanya dapat maju.");
+  if (currentIdxDb >= currentIdx) return { ok: false as const, error: "Status hanya dapat maju." };
 
   const { error } = await supabase.from("deliverable").update({ status_tugas }).eq("id_deliverable", id_deliverable);
 
-  if (error) throw new Error("Gagal mengubah status: " + error.message);
+  if (error) return { ok: false as const, error: "Gagal mengubah status: " + error.message };
 
   revalidatePath("/deliverable");
   revalidatePath(`/proyek/${current.id_proyek}`);
-  redirect("/deliverable");
+  return { ok: true as const };
 }
 
 export async function getProyekList() {
