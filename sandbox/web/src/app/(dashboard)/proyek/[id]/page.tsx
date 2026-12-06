@@ -58,7 +58,10 @@ export default async function ProyekDetailPage({ params }: { params: Promise<{ i
           <h1 className="text-2xl md:text-3xl font-bold text-foreground pb-3" style={{ background: "linear-gradient(90deg, #55b441, transparent) no-repeat bottom left / 100% 2px" }}>{project.nama_proyek}</h1>
           <p className="text-sm text-muted-foreground mt-2">ID: {project.id_proyek.trim()}</p>
         </div>
-        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${getStatusBadge(project.status_proyek)} shrink-0`}>{project.status_proyek.trim()}</span>
+        <div className="flex items-center gap-3 shrink-0">
+          <Link href={`/proyek/${encodeURIComponent(project.id_proyek.trim())}/edit`} className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 border border-border text-foreground rounded-lg font-medium hover:bg-muted transition-colors">Edit</Link>
+          <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${getStatusBadge(project.status_proyek)}`}>{project.status_proyek.trim()}</span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
