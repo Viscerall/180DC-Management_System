@@ -6,3 +6,5 @@ node_modules/
 *.swp
 
 KOM2206_Fase4_Kelompok5_source_sql.zip
+sandbox/web/redirect-loop-report.pdf
+sandbox/web/report_spec.json

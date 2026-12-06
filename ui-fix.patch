@@ -1,0 +1,132 @@
+diff --git a/sandbox/web/src/app/(auth)/layout.tsx b/sandbox/web/src/app/(auth)/layout.tsx
+index 8d82219..ff87ae0 100644
+--- a/sandbox/web/src/app/(auth)/layout.tsx
++++ b/sandbox/web/src/app/(auth)/layout.tsx
+@@ -1,23 +1,7 @@
+-import Link from "next/link";
+-
+ export default function AuthLayout({
+   children,
+ }: {
+   children: React.ReactNode;
+ }) {
+-  return (
+-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 px-4">
+-      <div className="w-full max-w-md">
+-        <div className="text-center mb-8">
+-          <Link href="/" className="text-2xl font-bold text-primary-600 dark:text-primary-400">
+-            180DC Management
+-          </Link>
+-          <p className="text-gray-500 dark:text-gray-400 mt-1">
+-            Sistem Manajemen Proyek 180DC IPB
+-          </p>
+-        </div>
+-        {children}
+-      </div>
+-    </div>
+-  );
+-}
+\ No newline at end of file
++  return <>{children}</>;
++}
+diff --git a/sandbox/web/src/app/(dashboard)/layout.tsx b/sandbox/web/src/app/(dashboard)/layout.tsx
+index 93a90f5..295228e 100644
+--- a/sandbox/web/src/app/(dashboard)/layout.tsx
++++ b/sandbox/web/src/app/(dashboard)/layout.tsx
+@@ -21,10 +21,10 @@ export default async function DashboardLayout({
+       <Sidebar userEmail={user.email ?? ""} />
+       <div className="lg:pl-64">
+         <header className="sticky top-0 z-40 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+-          <div className="flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
+-            <h1 className="text-lg font-semibold text-gray-900 dark:text-white">
+-              Dashboard
+-            </h1>
++          <div className="flex items-center justify-between h-16 pl-16 pr-4 sm:pr-6 lg:px-8">
++            <p className="text-lg font-semibold text-gray-900 dark:text-white">
++              180DC IPB
++            </p>
+           </div>
+         </header>
+         <main className="p-4 sm:p-6 lg:p-8">{children}</main>
+diff --git a/sandbox/web/src/app/globals.css b/sandbox/web/src/app/globals.css
+index 5258576..e2942ed 100644
+--- a/sandbox/web/src/app/globals.css
++++ b/sandbox/web/src/app/globals.css
+@@ -3,6 +3,16 @@
+ @theme inline {
+   --color-primary: hsl(224 76% 48%);
+   --color-primary-foreground: hsl(210 40% 98%);
++  --color-primary-50: #eff6ff;
++  --color-primary-100: #dbeafe;
++  --color-primary-200: #bfdbfe;
++  --color-primary-300: #93c5fd;
++  --color-primary-400: #60a5fa;
++  --color-primary-500: #3b82f6;
++  --color-primary-600: #2563eb;
++  --color-primary-700: #1d4ed8;
++  --color-primary-800: #1e40af;
++  --color-primary-900: #1e3a8a;
+   --color-background: hsl(0 0% 100%);
+   --color-foreground: hsl(224 71% 4%);
+   --color-card: hsl(0 0% 100%);
+diff --git a/sandbox/web/src/components/Sidebar.tsx b/sandbox/web/src/components/Sidebar.tsx
+index fbe486d..16d1ecf 100644
+--- a/sandbox/web/src/components/Sidebar.tsx
++++ b/sandbox/web/src/components/Sidebar.tsx
+@@ -2,6 +2,7 @@
+ 
+ import Link from "next/link";
+ import { usePathname } from "next/navigation";
++import { useState } from "react";
+ 
+ const navigation = [
+   { name: "Dashboard", href: "/" },
+@@ -15,8 +16,31 @@ const navigation = [
+ export function Sidebar({ userEmail }: { userEmail: string }) {
+   const pathname = usePathname();
+ 
++  const [open, setOpen] = useState(false);
++
+   return (
+-    <aside className="fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transform transition-transform duration-200 lg:translate-x-0">
++    <>
++    <button
++      type="button"
++      aria-label="Buka menu"
++      aria-expanded={open}
++      onClick={() => setOpen(true)}
++      className="fixed top-3 left-3 z-[45] flex h-10 w-10 items-center justify-center rounded-lg text-2xl text-gray-700 dark:text-gray-200 lg:hidden"
++    >
++      ☰
++    </button>
++    {open && (
++      <div
++        aria-hidden="true"
++        onClick={() => setOpen(false)}
++        className="fixed inset-0 z-[48] bg-black/60 lg:hidden"
++      />
++    )}
++    <aside
++      className={`fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transition-all duration-200 lg:visible lg:translate-x-0 ${
++        open ? "visible translate-x-0" : "invisible -translate-x-full"
++      }`}
++    >
+       <div className="flex flex-col h-full">
+         <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+           <Link
+@@ -35,6 +59,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
+               <Link
+                 key={item.name}
+                 href={item.href}
++                onClick={() => setOpen(false)}
+                 className={`flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${
+                   isActive
+                     ? "bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400"
+@@ -73,5 +98,6 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
+         </div>
+       </div>
+     </aside>
++    </>
+   );
+ }
+\ No newline at end of file

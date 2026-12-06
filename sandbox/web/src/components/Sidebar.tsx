@@ -2,76 +2,130 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  LayoutDashboard,
+  FolderKanban,
+  FileText,
+  CheckSquare,
+  BarChart2,
+  Users,
+  X,
+  LogOut,
+} from "lucide-react";
+import { useDrawer } from "./DrawerContext";
 
 const navigation = [
-  { name: "Dashboard", href: "/" },
-  { name: "Proyek", href: "/proyek" },
-  { name: "Deliverable", href: "/deliverable" },
-  { name: "Penugasan", href: "/penugasan" },
-  { name: "Evaluasi", href: "/evaluasi" },
-  { name: "Anggota", href: "/anggota" },
+  { name: "Dashboard", href: "/", icon: LayoutDashboard },
+  { name: "Proyek", href: "/proyek", icon: FolderKanban },
+  { name: "Deliverable", href: "/deliverable", icon: FileText },
+  { name: "Penugasan", href: "/penugasan", icon: CheckSquare },
+  { name: "Evaluasi", href: "/evaluasi", icon: BarChart2 },
+  { name: "Anggota", href: "/anggota", icon: Users },
 ];
 
 export function Sidebar({ userEmail }: { userEmail: string }) {
   const pathname = usePathname();
+  const { isOpen, open, close } = useDrawer();
 
   return (
-    <aside className="fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transform transition-transform duration-200 lg:translate-x-0">
-      <div className="flex flex-col h-full">
-        <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-          <Link
-            href="/"
-            className="text-xl font-bold text-primary-600 dark:text-primary-400"
-          >
-            180DC Management
-          </Link>
-        </div>
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          {navigation.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"));
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                className={`flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${
-                  isActive
-                    ? "bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400"
-                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
-                }`}
-              >
-                <span className="mr-3">{item.name}</span>
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-          <div className="flex items-center">
-            <div className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center shrink-0">
-              <span className="text-sm font-medium text-primary-600 dark:text-primary-400">
-                {userEmail.charAt(0).toUpperCase()}
-              </span>
-            </div>
-            <div className="ml-3 min-w-0">
-              <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                {userEmail}
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Anggota 180DC
-              </p>
-            </div>
+    <>
+      {/* Mobile: close button (top-right when drawer open) */}
+      {isOpen && (
+        <button
+          type="button"
+          aria-label="Tutup menu"
+          onClick={close}
+          className="fixed top-3 right-3 z-[55] flex h-11 w-11 items-center justify-center rounded-lg bg-surface border border-border text-foreground shadow-sm lg:hidden"
+        >
+          <X size={22} />
+        </button>
+      )}
+
+      {/* Mobile: overlay */}
+      {isOpen && (
+        <div
+          aria-hidden="true"
+          onClick={close}
+          className="fixed inset-0 z-[48] bg-black/50 lg:hidden"
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-[240px] bg-surface border-r border-border transition-all duration-200 ease-in-out lg:visible lg:translate-x-0 ${
+          isOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+        }`}
+      >
+        <div className="flex flex-col h-full">
+          {/* Logo */}
+          <div className="flex flex-col items-center p-4 border-b border-border bg-surface">
+            <Link href="/" onClick={close}>
+              <img
+                src="/180dc-logo.png"
+                alt="180DC IPB"
+                width={180}
+                height={52}
+                className="w-[180px] h-auto object-contain"
+              />
+            </Link>
           </div>
-          <form action="/api/auth/signout" method="POST" className="mt-3">
-            <button
-              type="submit"
-              className="w-full text-left text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
-            >
-              Keluar
-            </button>
-          </form>
+
+          {/* Navigation */}
+          <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+            {navigation.map((item) => {
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/" && pathname.startsWith(item.href + "/"));
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  onClick={close}
+                  className={`flex items-center gap-3 px-3 py-2.5 min-h-[44px] text-sm font-medium rounded-lg transition-colors ${
+                    isActive
+                      ? "bg-primary-100 text-primary-700 border-l-3 border-primary-600"
+                      : "text-gray-600 hover:bg-primary-50 hover:text-primary-700"
+                  }`}
+                >
+                  <item.icon
+                    size={20}
+                    className={isActive ? "text-primary-600" : "text-gray-400"}
+                  />
+                  <span>{item.name}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* User info + logout */}
+          <div className="p-4 border-t border-border">
+            <div className="flex items-center">
+              <div className="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center shrink-0">
+                <span className="text-sm font-semibold text-primary-600">
+                  {userEmail.charAt(0).toUpperCase()}
+                </span>
+              </div>
+              <div className="ml-3 min-w-0">
+                <p className="text-sm font-medium text-foreground truncate">
+                  {userEmail}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Anggota 180DC
+                </p>
+              </div>
+            </div>
+            <form action="/api/auth/signout" method="POST" className="mt-3">
+              <button
+                type="submit"
+                className="w-full flex items-center gap-2 min-h-[44px] px-3 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <LogOut size={16} />
+                Keluar
+              </button>
+            </form>
+          </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }
