@@ -71,7 +71,7 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+          <nav className="flex-1 p-3 pt-6 space-y-1 overflow-y-auto">
             {navigation.map((item) => {
               const isActive =
                 pathname === item.href ||
@@ -84,12 +84,12 @@ export function Sidebar({ userEmail }: { userEmail: string }) {
                   className={`flex items-center gap-3 px-3 py-2.5 min-h-[44px] text-sm font-medium rounded-lg transition-colors ${
                     isActive
                       ? "bg-primary-100 text-primary-700 border-l-3 border-primary-600"
-                      : "text-gray-600 hover:bg-primary-50 hover:text-primary-700"
+                      : "text-muted-foreground hover:bg-primary-50 hover:text-primary-700"
                   }`}
                 >
                   <item.icon
                     size={20}
-                    className={isActive ? "text-primary-600" : "text-gray-400"}
+                    className={isActive ? "text-primary-600" : "text-muted-foreground"}
                   />
                   <span>{item.name}</span>
                 </Link>

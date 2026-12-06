@@ -21,6 +21,15 @@ async function getMembers(): Promise<Member[]> {
   return data as Member[];
 }
 
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="bg-surface rounded-lg border border-border p-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="text-2xl font-bold text-foreground mt-1">{value}</p>
+    </div>
+  );
+}
+
 export default async function AnggotaPage() {
   const members = await getMembers();
   const stats = {
@@ -31,10 +40,10 @@ export default async function AnggotaPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-[1200px] space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Manajemen Anggota</h1>
-        <p className="text-gray-500 dark:text-gray-400 mt-1">Daftar seluruh anggota 180DC</p>
+        <h1 className="text-2xl md:text-3xl font-bold text-foreground pb-3" style={{ background: "linear-gradient(90deg, #55b441, transparent) no-repeat bottom left / 100% 2px" }}>Manajemen Anggota</h1>
+        <p className="text-sm text-muted-foreground mt-2">Daftar seluruh anggota 180DC</p>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -44,45 +53,44 @@ export default async function AnggotaPage() {
         <Stat label="Auth Linked" value={stats.linked} />
       </div>
 
-      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div className="bg-surface rounded-lg border border-border overflow-hidden">
         <table className="w-full">
-          <thead className="bg-gray-50 dark:bg-gray-800/50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Jenis</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Jabatan / Batch</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Auth</th>
+          <thead>
+            <tr className="border-b border-border bg-muted/50">
+              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground">ID</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground">Nama</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground hidden md:table-cell">Email</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground">Jenis</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground hidden lg:table-cell">Jabatan / Batch</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold text-foreground hidden xl:table-cell">Auth</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
+          <tbody className="divide-y divide-border">
             {members.length === 0 ? (
-              <tr><td colSpan={6} className="px-6 py-12 text-center text-gray-500">Belum ada anggota.</td></tr>
+              <tr>
+                <td colSpan={6} className="px-4 py-12 text-center text-muted-foreground">
+                  <p className="text-lg font-medium">Belum ada anggota</p>
+                </td>
+              </tr>
             ) : (
               members.map((m) => (
-                <tr key={m.id_anggota}>
-                  <td className="px-6 py-4 font-mono text-sm">{m.id_anggota.trim()}</td>
-                  <td className="px-6 py-4 font-medium text-gray-900 dark:text-white">{m.nama}</td>
-                  <td className="px-6 py-4 text-sm text-gray-500">{m.email}</td>
-                  <td className="px-6 py-4"><span className={`px-2 py-1 rounded-full text-xs font-medium ${m.anggota_tetap ? "bg-blue-100 text-blue-800" : m.probies ? "bg-purple-100 text-purple-800" : "bg-gray-100 text-gray-800"}`}>{m.anggota_tetap ? "Tetap" : m.probies ? "Probies" : "—"}</span></td>
-                  <td className="px-6 py-4 text-sm text-gray-700 dark:text-gray-300">{m.anggota_tetap ? `${m.anggota_tetap.jabatan_functional} · ${m.anggota_tetap.tingkat_keahlian}` : m.probies ? `${m.probies.batch_probation} · lulus ${m.probies.status_lulus.trim()}` : "—"}</td>
-                  <td className="px-6 py-4"><span className={`px-2 py-1 rounded-full text-xs font-medium ${m.auth_user_id ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}`}>{m.auth_user_id ? "Linked" : "Belum"}</span></td>
+                <tr key={m.id_anggota} className="hover:bg-muted/50 transition-colors">
+                  <td className="px-4 py-4 font-mono text-sm text-foreground">{m.id_anggota.trim()}</td>
+                  <td className="px-4 py-4 font-medium text-foreground">{m.nama}</td>
+                  <td className="px-4 py-4 text-sm text-muted-foreground hidden md:table-cell">{m.email}</td>
+                  <td className="px-4 py-4">
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${m.anggota_tetap ? "bg-blue-100 text-blue-700" : m.probies ? "bg-purple-100 text-purple-700" : "bg-gray-100 text-gray-700"}`}>
+                      {m.anggota_tetap ? "Tetap" : m.probies ? "Probies" : "—"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-4 text-sm text-muted-foreground hidden lg:table-cell">{m.anggota_tetap ? `${m.anggota_tetap.jabatan_functional} · ${m.anggota_tetap.tingkat_keahlian}` : m.probies ? `${m.probies.batch_probation} · lulus ${m.probies.status_lulus.trim()}` : "—"}</td>
+                  <td className="px-4 py-4 hidden xl:table-cell"><span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${m.auth_user_id ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-700"}`}>{m.auth_user_id ? "Linked" : "Belum"}</span></td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
-      <p className="text-sm text-gray-500">{label}</p>
-      <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{value}</p>
     </div>
   );
 }
